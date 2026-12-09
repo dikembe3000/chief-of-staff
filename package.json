@@ -1,0 +1,8 @@
+{
+  "name": "chief-of-staff-dependency-audit",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "2.89.0"
+  }
+}
