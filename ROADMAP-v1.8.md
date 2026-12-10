@@ -62,6 +62,21 @@ The main Overview retains the compact work-block planner; the detailed commitmen
 
 The offline functional regression suite now includes weekly-planner date filtering, source navigation, duplicate prevention, compact overview behavior and output escaping. These tests do not replace the manual browser checks.
 
+## 1.8.2 browser acceptance results — December 10, 2026
+
+**User-reported: 8/8 PASS**, using synthetic records:
+
+- Tasks and other commitments appeared on the correct week day.
+- Completed tasks did not appear among upcoming commitments.
+- Meeting actions and project-report recommendations linked to their source records.
+- Converted meeting actions appeared exactly once.
+- **Plan time** prefilled the work-block form with the correct task name and day.
+- Canceling Plan time created no work block; saving created a block without changing the task deadline.
+- Previous, Next and Current week navigation worked correctly.
+- Weekly Planner remained usable on mobile and with keyboard navigation.
+
+These are user-confirmed manual browser checks, not an independent accessibility certification. **Version 1.8.2 acceptance is complete.** No private data, schema change or new API permissions were needed.
+
 ## Automated regression
 
 The offline synthetic Node test suite in [security/action-center-regression.test.cjs](security/action-center-regression.test.cjs) now includes daily overview coverage: due dates, calendar blocks, source navigation, empty/undated handling and safe escaping. It runs through the existing GitHub-hosted functional regression workflow without Supabase credentials or network requests.
