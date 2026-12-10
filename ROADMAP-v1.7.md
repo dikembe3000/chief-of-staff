@@ -32,6 +32,20 @@ Implemented in `app.js`:
 7. Check a synthetic task with no source still navigates to Task Manager normally and that original task completion/editing still works.
 8. Confirm no private workspace imports are permitted and the existing security checks pass.
 
+## Increment 2 browser acceptance results — December 10, 2026
+
+**User-reported: 7/7 PASS.** The following checks were completed using synthetic data:
+
+- Created a synthetic meeting action with a deadline.
+- Found the action in Action Center and converted it to a task.
+- Confirmed a single task with the correct deadline (duplicate prevention).
+- Followed the source link to the original meeting.
+- Created a synthetic project report with recommendations.
+- Converted a report recommendation and confirmed its source link and deadline.
+- Refreshed after saving and confirmed persistence of links and duplicate protections.
+
+These are **user-confirmed interactive results**, not automated browser-test evidence. No production data import or database migration was needed.
+
 ## Candidate priorities for Version 1.7
 
 1. **Integrated action center (implemented; awaiting browser regression).** One synthetic-only view collects outstanding tasks, meeting action items, reporting deadlines and recurring obligations, with links to their existing modules. Avoid duplicate storage; derive from existing workspace arrays. Prioritize overdue, due today, this week and unscheduled items.
