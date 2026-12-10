@@ -44,7 +44,7 @@ function settings(){return panel('Appearance',`<div class="form"><label>Theme<se
 // Version 1.7: read-only action center. Derived exclusively from existing workspace arrays.
 function actionCenter(){
   const items=[];
-  const add=(source,name,date,high,key)=>{if(typeof name==='string'&&name.trim())items.push({source,name,date:/^\\d{4}-\\d{2}-\\d{2}$/.test(date||'')?date:'',high:!!high,key})};
+  const add=(source,name,date,high,key)=>{if(typeof name==='string'&&name.trim())items.push({source,name,date:/^\d{4}-\d{2}-\d{2}$/.test(date||'')?date:'',high:!!high,key})};
   for(const t of state.tasks)if(!t.done)add('Task manager',t.name,t.due,t.high,'task:'+t.id);
   for(const f of state.follows)if(!f.done)add('Email follow-ups',f.topic||f.name,f.due,false,'follow:'+f.id);
   for(const g of state.grants)if(g.due)add('Grant tracker',g.name,g.due,false,'grant:'+g.id);
