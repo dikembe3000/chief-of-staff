@@ -48,20 +48,20 @@ jobs:
           mkdir -p vendor
           cp node_modules/@supabase/supabase-js/dist/umd/supabase.js vendor/supabase.js
           python3 - <<'PY'
-          from pathlib import Path
-          html = Path('index.html')
-          content = html.read_text(encoding='utf-8')
-          changes = [
-              ("script-src 'self' https://cdn.jsdelivr.net;", "script-src 'self';"),
-              ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js">', '<script src="vendor/supabase.js">')
-          ]
-          for old, new in changes:
-              if content.count(old) != 1:
-                  raise SystemExit('Expected exactly one reference: ' + old)
-              content = content.replace(old, new)
-          if 'https://cdn.jsdelivr.net' in content:
-              raise SystemExit('Unexpected CDN reference remains in HTML')
-          html.write_text(content, encoding='utf-8')
+                    from pathlib import Path
+                    html = Path('index.html')
+                    content = html.read_text(encoding='utf-8')
+                    changes = [
+                        ("script-src 'self' https://cdn.jsdelivr.net;", "script-src 'self';"),
+                        ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js">', '<script src="vendor/supabase.js">')
+                    ]
+                    for old, new in changes:
+                        if content.count(old) != 1:
+                            raise SystemExit('Expected exactly one reference: ' + old)
+                        content = content.replace(old, new)
+                    if 'https://cdn.jsdelivr.net' in content:
+                        raise SystemExit('Unexpected CDN reference remains in HTML')
+                    html.write_text(content, encoding='utf-8')
           PY
           git diff --check
           git diff -- index.html
