@@ -28,6 +28,21 @@ All lists are calculated when the page renders; no background jobs, notification
 7. Refresh after saved synthetic changes; confirm records and date grouping persist. Check an empty workspace or empty section for reasonable messages.
 8. Test keyboard navigation, a narrow/mobile viewport and 200% zoom. Reconfirm MFA, locking and disabled private JSON imports.
 
+## 1.8.1 browser acceptance results — December 10, 2026
+
+**User-reported: 8/8 PASS**, using synthetic data:
+
+- A task due today appeared under Needs attention.
+- Overdue tasks and tasks due within seven days appeared in their correct sections.
+- Manually created calendar events and work blocks appeared in today's schedule in chronological order.
+- A high-priority task without a deadline appeared in its dedicated section.
+- Open item navigated to the expected task, event, follow-up or work block.
+- Open source navigated to the correct meeting or project report.
+- Saving and refreshing preserved records and date grouping.
+- The page was usable on mobile, with keyboard navigation, and at 200% browser zoom.
+
+All eight cases were confirmed by the user. These are manual browser acceptance results, not an independent accessibility certification or security audit. **Version 1.8.1 browser acceptance is complete.**
+
 ## Automated regression
 
 The offline synthetic Node test suite in [security/action-center-regression.test.cjs](security/action-center-regression.test.cjs) now includes daily overview coverage: due dates, calendar blocks, source navigation, empty/undated handling and safe escaping. It runs through the existing GitHub-hosted functional regression workflow without Supabase credentials or network requests.
