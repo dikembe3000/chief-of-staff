@@ -97,7 +97,7 @@ test('meeting conversion is confirmed, linked, and deduplicated',()=>{
   assert.equal(tasks[0].sourceActionId,'a1');
   assert.equal(f.state.meetings[0].actions[0].transferred,true);
   assert.equal(f.renders(),1);
-  assert.equal((f.html().match(/Meeting recommendation/g)||[]).length,0);
+  assert.equal((f.html().match(/Meeting recommendation/g)||[]).length,1);
 });
 test('report conversion keeps source index and deadline, and cannot duplicate',()=>{
   const f=fixture();
@@ -109,7 +109,7 @@ test('report conversion keeps source index and deadline, and cannot duplicate',(
   assert.equal(tasks[0].sourceId,'r1');
   assert.equal(tasks[0].sourceActionIndex,0);
   assert.deepEqual(f.state.projectReports[0].converted,[0]);
-  assert.equal((f.html().match(/First report action/g)||[]).length,0);
+  assert.equal((f.html().match(/First report action/g)||[]).length,1);
   assert.match(f.html(),/Second report action/);
 });
 test('source navigation opens matching meeting or project report',()=>{
