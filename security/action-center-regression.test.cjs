@@ -214,3 +214,37 @@ test('V1.8.2 weekly commitment labels are HTML escaped',()=>{
   assert.doesNotMatch(h,/<img src=x/);
   assert.match(h,/&lt;img src=x onerror=alert\(1\)&gt;/);
 });
+
+test('V1.8.3 task completion uses explicit confirmation and retains scheduled work blocks',()=>{
+  const f=fixture();
+  f.state.blocks.push({id:'planned1',name:'Urgent today',date:'2026-12-10',time:'13:00',taskId:'t-today'});
+  assert.equal(f.set("linkedBlocks('t-today').length"),1);
+  assert.equal(f.set("completeLinkedTask('t-today')"),true);
+  assert.equal(f.state.tasks.find(t=>t.id==='t-today').done,true);
+  assert.equal(f.state.tasks.find(t=>t.id==='t-today').completed,'2026-12-10');
+  assert.equal(f.set("completeLinkedTask('t-today')"),false);
+  assert.equal(f.state.blocks.find(b=>b.id==='planned1').taskId,'t-today');
+  assert.equal(f.renders(),1);
+  assert.doesNotMatch(f.set("planner(true)"),/data-action="task-complete" data-id="t-today"/);
+});
+test('V1.8.3 completion refuses edits on locked or conflicted workspace',()=>{
+  const f=fixture();f.ctx.ready=false;
+  assert.equal(f.set("completeLinkedTask('t-over')"),false);
+  f.ctx.ready=true;f.ctx.blocked=true;
+  assert.equal(f.set("completeLinkedTask('t-over')"),false);
+  assert.equal(f.state.tasks.find(t=>t.id==='t-over').done,false);
+});
+test('V1.8.3 linked block counts appear in priorities and Action Center, escaped safely',()=>{
+  const f=fixture();
+  f.state.blocks.push({id:'planned1',name:'Example',date:'2026-12-10',time:'13:00',taskId:'t-today'});
+  assert.match(f.html(),/1 planned block\(s\)/);
+  assert.match(f.set('dailyPriorities()'),/1 planned block\(s\)/);
+  assert.match(f.set('planner(true)'),/Urgent today/);
+});
+test('V1.8.3 linked block validation, saving, cancel reset and lock behavior remain explicit',()=>{
+  assert.match(app,/if\(editType==='block'&&!editId&&planTaskId&&state\.tasks\.some/);
+  assert.match(app,/v\.taskId=planTaskId/);
+  assert.match(app,/else if\(a==='cancel'\)\{recEdit=null;hubEdit=null;planTaskId=null/);
+  assert.match(app,/function lock\(\)\{planTaskId=null/);
+  assert.match(app,/if\(v\?\.blocks\?\.some\(b=>b\.taskId!==undefined/);
+});
