@@ -13,7 +13,8 @@ function segment(start,end) {
   return app.slice(a,b);
 }
 const production = segment('function taskOrigin(', 'const recurrenceTypes=')+
-  '\n'+segment('// V1.7.3: view-only filters', 'function render(){document.body.className');
+  '\n'+segment('// V1.7.3: view-only filters', 'function render(){document.body.className')+
+  '\n'+segment('// Version 1.8.1: a derived daily-priorities overview', 'function render(){document.body.className');
 
 function fixture() {
   let nextId=0, renderCount=0;
@@ -32,6 +33,8 @@ function fixture() {
       {id:'a1',task:'Meeting recommendation',cat:'Administration',due:'2026-12-13',high:true,transferred:false}
     ]}],
     projectReports:[{id:'r1',title:'Progress example',deadline:'2026-12-16',actions:'First report action\nSecond report action',converted:[]}],
+    events:[{id:'e1',name:'Calendar example',date:'2026-12-10',time:'09:30'}],
+    blocks:[{id:'b1',name:'Focus block',date:'2026-12-10',time:'11:00'}],
     categories:['Teaching','Administration','Research','Service']
   };
   const context={
@@ -135,4 +138,36 @@ test('transfers are blocked while workspace is locked or save-conflicted',()=>{
   f.ctx.ready=true;f.ctx.blocked=true;
   assert.equal(f.set("transferSource('report','r1',0)"),false);
   assert.equal(f.state.tasks.length,6);
+});
+
+test('V1.8 daily priorities groups overdue, today, next week, and schedule without mutations',()=>{
+  const f=fixture(),before=JSON.stringify(f.state),h=f.set('dailyPriorities()');
+  assert.match(h,/Needs attention[\s\S]*Overdue item/);
+  assert.match(h,/Needs attention[\s\S]*Urgent today/);
+  assert.match(h,/Today’s schedule[\s\S]*Calendar example/);
+  assert.match(h,/Today’s schedule[\s\S]*Focus block/);
+  assert.match(h,/Next 7 days[\s\S]*Upcoming item/);
+  assert.doesNotMatch(h,/Completed task|Later item|Undated item/);
+  assert.equal(JSON.stringify(f.state),before);
+});
+test('V1.8 schedule navigation offers direct edit links',()=>{
+  const f=fixture(),h=f.set('dailyPriorities()');
+  assert.match(h,/data-action="action-open" data-id="event:e1"/);
+  assert.match(h,/data-action="action-open" data-id="block:b1"/);
+  assert.match(h,/data-action="action-open" data-id="task:t-today"/);
+  assert.match(h,/data-action="source-open" data-id="meeting:m1"/);
+});
+test('V1.8 daily overview handles empty data and high priority unscheduled items',()=>{
+  const f=fixture();
+  f.state.tasks=[{id:'h1',name:'Urgent undated task',due:'',high:true,done:false}];
+  for(const k of ['events','blocks','follows','grants','meetings','projectReports'])f.state[k]=[];
+  const h=f.set('dailyPriorities()');
+  assert.match(h,/High-priority items without deadlines[\s\S]*Urgent undated task/);
+  assert.match(h,/No commitments in this section/);
+});
+test('V1.8 daily briefing escapes untrusted titles',()=>{
+  const f=fixture();f.state.events[0].name='<script>alert(1)</script>';
+  const h=f.set('dailyPriorities()');
+  assert.doesNotMatch(h,/<script>alert/);
+  assert.match(h,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
 });
