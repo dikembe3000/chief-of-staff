@@ -43,6 +43,25 @@ All lists are calculated when the page renders; no background jobs, notification
 
 All eight cases were confirmed by the user. These are manual browser acceptance results, not an independent accessibility certification or security audit. **Version 1.8.1 browser acceptance is complete.**
 
+## 1.8.2 — Weekly planning and commitment visibility
+
+**Implemented; browser acceptance pending.** The existing Weekly planner now shows a per-day list of *dated* commitments beneath its manually entered work blocks. These include unfinished tasks, email follow-ups, grant deadlines, local calendar events, untransferred meeting actions, and project-report deadlines/recommendations. Previously converted action items are shown once as tasks instead of repeated from their source.
+
+The main Overview retains the compact work-block planner; the detailed commitments appear when opening **Weekly planner** directly. A commitment can open its editable source. For unfinished tasks, the **Plan time** button opens a prefilled work-block form for the selected day; **no block is saved until the user presses Save**. Navigation now includes **Current week** as well as Previous/Next. All commitment lists are calculated from existing records; there are no new database fields, permissions or automatic calendar integrations.
+
+### Synthetic browser acceptance checks
+
+1. Open Weekly planner and confirm synthetic tasks due during the selected week appear on the appropriate day, while completed tasks are excluded.
+2. Add an email follow-up, manual calendar event, and grant deadline during that week; confirm each is shown on its date.
+3. Add a synthetic meeting action and a project-report recommendation with a deadline; confirm navigation back to their sources.
+4. Convert a meeting action into a task; confirm it appears **once** on the planner, not twice.
+5. Select **Plan time** on a task. Confirm its name and selected day populate the new work-block form. Cancel without saving and confirm no block appears.
+6. Repeat **Plan time**, enter a time and Save; confirm a work block appears, and the original task deadline remains unchanged.
+7. Use Previous, Next, and Current week; confirm the displayed date range and commitments update correctly.
+8. Verify keyboard access, mobile/narrow display, persistence after refreshing, and that MFA/inactivity lock/private-import restrictions remain intact.
+
+The offline functional regression suite now includes weekly-planner date filtering, source navigation, duplicate prevention, compact overview behavior and output escaping. These tests do not replace the manual browser checks.
+
 ## Automated regression
 
 The offline synthetic Node test suite in [security/action-center-regression.test.cjs](security/action-center-regression.test.cjs) now includes daily overview coverage: due dates, calendar blocks, source navigation, empty/undated handling and safe escaping. It runs through the existing GitHub-hosted functional regression workflow without Supabase credentials or network requests.
