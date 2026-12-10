@@ -1,0 +1,70 @@
+name: Continuous Dependency Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - package.json
+      - package-lock.json
+      - vendor/supabase.js
+      - .github/workflows/**
+      - .github/dependabot.yml
+  schedule:
+    - cron: '47 13 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Verify package provenance and known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Read-only checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify exact dependency and installed bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "const p=require('./package.json'); if(p.dependencies['@supabase/supabase-js'] !== '2.89.0') process.exit(1)"
+          # Ensure the deployed bundle still exactly matches the audited official distribution.
+          printf '%s  %s\n' \
+            '095640c157e0463ca9676055d983d32d1236ac1f3d33e20b654f741f7d363402' \
+            vendor/supabase.js | sha256sum --check --status
+          # Generate a lockfile only in this ephemeral runner if one is not committed.
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          npm ci --ignore-scripts --no-fund
+          node -e "const p=require('./node_modules/@supabase/supabase-js/package.json'); if(p.version !== '2.89.0') process.exit(1)"
+      - name: Verify npm registry signatures and attestations
+        run: npm audit signatures
+      - name: Scan production dependency tree for known vulnerabilities
+        run: npm audit --omit=dev --audit-level=low
+      - name: Record passing result (no raw secrets)
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo '## Continuous dependency audit'
+            echo ''
+            echo '- Supabase JS pinned to 2.89.0'
+            echo '- Locally hosted bundle matches its audited SHA-256'
+            echo '- npm registry signature verification passed'
+            echo '- npm vulnerability audit passed'
+            echo '- No application or dependency files were changed or committed'
+          } >> "$GITHUB_STEP_SUMMARY"
