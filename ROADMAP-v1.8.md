@@ -96,6 +96,21 @@ These are user-confirmed manual browser checks, not an independent accessibility
 
 The offline synthetic regression suite has been expanded to test completion and linked-block behavior. It is not an end-to-end browser test or a formal security audit.
 
+## 1.8.3 browser acceptance results — December 10, 2026
+
+**User-reported: 8/8 PASS**, using synthetic-only test records:
+
+- Complete task buttons appeared in Daily Priorities, Action Center and Weekly Planner.
+- Plan time opened a prefilled form; Cancel created no work block.
+- Saving a work block linked it to its source task without changing the original deadline.
+- Daily Priorities and Action Center displayed the linked planned-block count.
+- Complete task required confirmation and removed completed tasks from open commitments.
+- Linked work blocks remained in Weekly Planner after task completion.
+- Canceling task completion left the task unchanged.
+- Mobile layout, keyboard navigation, MFA and disabled private imports continued to work.
+
+These are **user-confirmed manual browser checks**, not an independent security or accessibility certification. Together with the previously passing 22-case offline synthetic regression suite, the planned Version 1.8.3 acceptance checks are complete. Version 1.8.4 final regression review remains the next milestone; V1.5 security-review evidence gaps and institutional authorization requirements remain open separately.
+
 ## Automated regression
 
 The offline synthetic Node test suite in [security/action-center-regression.test.cjs](security/action-center-regression.test.cjs) now includes daily overview coverage: due dates, calendar blocks, source navigation, empty/undated handling and safe escaping. It runs through the existing GitHub-hosted functional regression workflow without Supabase credentials or network requests.
