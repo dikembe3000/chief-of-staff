@@ -1,4 +1,4 @@
-name: Version 1.7 Functional Regression
+name: Version 1.8 Functional Regression
 on:
   workflow_dispatch:
   push:
@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           {
-            echo '## Version 1.7 synthetic regression'
+            echo '## Version 1.8 synthetic regression'
             echo ''
             echo '- Node test runner executed with fixture-only data'
             echo '- No Supabase connections, credentials, production data or network queries'
