@@ -16,14 +16,16 @@ jobs:
       - name: Probe PostgREST as anonymous user without modifying data
         env:
           SUPABASE_URL: https://ahrpgrfwmpkipkbahitl.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: sb_publishable_TmJRvgVlpGF_nE3xvTx0JQ_GUsTifa7
         shell: bash
         run: |
           set -euo pipefail
           # The publishable key is public, not a secret service-role key.
           # Never print response bodies or access tokens.
+          # Reuse the intentionally public browser key without committing a second literal.
+          key="$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' app.js | head -n 1)"
+          test -n "$key"
           code="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
-            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "apikey: ${key}" \
             -H 'Accept: application/json' \
             "${SUPABASE_URL}/rest/v1/workspaces?select=user_id&limit=1")"
           case "${code}" in
