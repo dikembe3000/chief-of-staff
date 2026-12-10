@@ -13,6 +13,7 @@ function segment(start,end) {
   return app.slice(a,b);
 }
 const production = segment('function taskOrigin(', 'const recurrenceTypes=')+
+  '\n'+segment('function weekDates(){', 'function analytics(full)')+
   '\n'+segment('// V1.7.3: view-only filters', 'function render(){document.body.className');
 
 function fixture() {
@@ -37,7 +38,7 @@ function fixture() {
     categories:['Teaching','Administration','Research','Service']
   };
   const context={
-    state,ready:true,blocked:false,meetingSelected:'',reportSelected:'',view:'',
+    state,ready:true,blocked:false,meetingSelected:'',reportSelected:'',view:'',weekOffset:0,
     // Same escaping and navigation serialization contract as app.js.
     esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
     btn:(label,action,id='')=>'<button data-action="'+action+'" data-id="'+String(id)+'">'+label+'</button>',
@@ -169,4 +170,46 @@ test('V1.8 daily briefing escapes untrusted titles',()=>{
   const h=f.set('dailyPriorities()');
   assert.doesNotMatch(h,/<script>alert/);
   assert.match(h,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+
+test('V1.8.2 week commitments include each module once and exclude completed/transferred actions',()=>{
+  const f=fixture(),before=JSON.stringify(f.state);
+  const today=f.set("weekCommitments('2026-12-10')");
+  assert.equal(today.length,2);
+  assert.equal(today.filter(x=>x.name==='Urgent today').length,1);
+  assert.equal(today.filter(x=>x.name==='Calendar example').length,1);
+  const future=f.set("weekCommitments('2026-12-13')");
+  assert.equal(future.filter(x=>x.name==='Meeting recommendation').length,1);
+  assert.equal(JSON.stringify(f.state),before);
+});
+test('V1.8.2 planner shows dated commitments, work blocks, and Plan time',()=>{
+  const f=fixture(),h=f.set("planner(true)");
+  assert.match(h,/Urgent today/);
+  assert.match(h,/Meeting recommendation/);
+  assert.match(h,/Focus block/);
+  assert.match(h,/data-action="week-plan" data-id="t-today:2026-12-10"/);
+  assert.match(h,/data-action="source-open" data-id="meeting:m1"/);
+  assert.match(h,/Current week/);
+  assert.doesNotMatch(h,/Completed task|Later item/);
+});
+test('V1.8.2 compact overview does not repeat all detailed commitments',()=>{
+  const f=fixture(),h=f.set('planner(false)');
+  assert.match(h,/Weekly planner/);
+  assert.match(h,/Focus block/);
+  assert.doesNotMatch(h,/Meeting recommendation|Upcoming item|Urgent today/);
+  assert.match(h,/Open Weekly planner to see due commitments/);
+});
+test('V1.8.2 weekly view reflects converted meeting actions as tasks only',()=>{
+  const f=fixture();
+  f.set("transferSource('meeting','m1','a1')");
+  const result=f.set("weekCommitments('2026-12-13')");
+  assert.equal(result.filter(x=>x.name==='Meeting recommendation').length,1);
+  assert.equal(result.find(x=>x.name==='Meeting recommendation').kind,'task');
+});
+test('V1.8.2 weekly commitment labels are HTML escaped',()=>{
+  const f=fixture();
+  f.state.tasks[1].name='<img src=x onerror=alert(1)>';
+  const h=f.set("planner(true)");
+  assert.doesNotMatch(h,/<img src=x/);
+  assert.match(h,/&lt;img src=x onerror=alert\(1\)&gt;/);
 });
