@@ -6,13 +6,13 @@ Use synthetic data only. Never paste credentials, recovery codes, service-role k
 
 [Anonymous API Authorization Probe](../.github/workflows/anonymous-api-probe.yml) uses the existing **public** browser publishable key to make a read-only PostgREST request for `user_id` with `limit=1`. Expected: HTTP 401/403. HTTP 200/206 is treated as failure even when zero records are returned. It runs after changes to its workflow, weekly and on demand. No database changes are made.
 
-## Manual checks requiring Supabase administrator access
+## Read-only SQL verification in the existing project
 
-Open the Supabase SQL Editor for the correct project. Inspect the [synthetic, rollback-only SQL test](rls-authorization-synthetic.sql) before executing it. Confirm that the `workspaces` columns and policies match assumptions and that the three synthetic UUIDs do not already exist. Run the **complete script as one transaction**, including the final `ROLLBACK;`. Do not run isolated INSERT lines. If the editor shows an error, inspect it, do not retry with real user IDs, and explicitly issue `ROLLBACK;` in the same transaction/session if necessary.
+The first test attempt returned PostgreSQL error 23503 because `public.workspaces.user_id` references `auth.users`; arbitrary synthetic UUIDs cannot be inserted without matching auth users. That correctly prevented the fixture setup. Do not disable foreign keys or introduce test users into the production authentication system to work around this.
 
-The test sets a transaction-local authenticated role and synthetic claims to simulate AAL1 and AAL2. This is an RLS policy simulation, not an authenticated HTTP request or a test of Supabase's MFA token issuance. The test currently assumes inserting synthetic workspace rows does not require matching `auth.users` rows; if a foreign-key constraint prevents setup, stop and instead create a separate, isolated Supabase test project. Do not change the production schema or create synthetic auth users in production merely to make the test pass.
+The file [rls-authorization-synthetic.sql](rls-authorization-synthetic.sql) now contains a **read-only** inspection of RLS enablement, grants, policy definitions, and the foreign key. Run it in the Supabase SQL Editor; it does not create records, change settings, or retrieve workspace JSON. It checks configuration rather than proving the policies enforce ownership/MFA correctly.
 
-The test must fail if anonymous grants exist; authenticated DELETE permission exists; RLS is off; AAL1 can SELECT, UPDATE or INSERT; a different owner can SELECT, UPDATE or INSERT; or AAL2 cannot SELECT, UPDATE or INSERT its own records. The transaction rolls back all setup and changes.
+For direct authenticated INSERT and cross-account tests, set up a **separate isolated Supabase project** with matching schema/policies and dedicated synthetic users with MFA. Use actual test-account sessions and disposable records; never reuse production keys, tokens or private user IDs. A simulated SQL JWT context is only a policy test, not an end-to-end MFA token validation. Record the separate project results before marking the phase complete.
 
 ## Important scope limits
 
