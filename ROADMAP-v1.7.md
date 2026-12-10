@@ -12,6 +12,26 @@ Added a **read-only Action Center** navigation entry in `app.js`, backed by the 
 
 Manual verification is still needed: open the new navigation item, inspect the empty state; create synthetic tasks and follow-ups with past/today/future/no dates and confirm each group; add a synthetic meeting action and reporting deadline; verify source buttons return to the expected module; confirm changes save and reload, and test on narrow screens. Automated syntax, security checks and GitHub Pages deployment should be reviewed after the commit.
 
+## Increment 2 — linked source-to-task conversion
+
+Implemented in `app.js`:
+
+- The Action Center now lists outstanding *individual* project-report recommendations in addition to project report deadlines, and offers a user-confirmed **Add to tasks** control for meeting actions and report recommendations.
+- Each converted task retains its source type/record ID and original action ID or report-line index. Source buttons in Task Manager return to the correct meeting or project report; project reports auto-expand on navigation.
+- Both source modules honor the source-link duplicate check; preexisting meeting transfer markers remain supported for backward compatibility.
+- Conversion uses existing workspace JSON, existing `aal2` authentication, and existing cloud save/version controls. No SQL migration, permissions change or external API integration.
+
+### Synthetic browser acceptance checks
+
+1. Create a synthetic meeting, add a synthetic action with a due date, and confirm the Action Center shows it in the correct date group.
+2. Click **Add to tasks**, confirm the prompt, verify exactly one task appears in Task Manager with its due date. Confirm the meeting action is marked Added, and the duplicate conversion control disappears.
+3. Click **Open source** on the converted task and verify the matching meeting opens.
+4. Create a synthetic reporting project and report with a due date and two recommended tasks on separate lines. Convert one recommendation from the Action Center and one using the Project Reporting Hub. Confirm both appear exactly once and keep the report deadline.
+5. Click **Open source** for each converted report task; the correct report should open.
+6. Refresh after a cloud save, confirm links and duplicate markers persist. Revisit Action Center and check all deadline groups.
+7. Check a synthetic task with no source still navigates to Task Manager normally and that original task completion/editing still works.
+8. Confirm no private workspace imports are permitted and the existing security checks pass.
+
 ## Candidate priorities for Version 1.7
 
 1. **Integrated action center (implemented; awaiting browser regression).** One synthetic-only view collects outstanding tasks, meeting action items, reporting deadlines and recurring obligations, with links to their existing modules. Avoid duplicate storage; derive from existing workspace arrays. Prioritize overdue, due today, this week and unscheduled items.
