@@ -1,0 +1,40 @@
+name: Anonymous API Authorization Probe
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '16 14 * * 2'
+
+permissions:
+  contents: read
+
+jobs:
+  anonymous:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe PostgREST as anonymous user without modifying data
+        env:
+          SUPABASE_URL: https://ahrpgrfwmpkipkbahitl.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_TmJRvgVlpGF_nE3xvTx0JQ_GUsTifa7
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The publishable key is public, not a secret service-role key.
+          # Never print response bodies or access tokens.
+          code="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H 'Accept: application/json' \
+            "${SUPABASE_URL}/rest/v1/workspaces?select=user_id&limit=1")"
+          case "${code}" in
+            401|403) echo "PASS: anonymous workspace SELECT denied (HTTP ${code})" ;;
+            200|206) echo "::error::Anonymous workspace SELECT was allowed (HTTP ${code}). Investigate immediately."; exit 1 ;;
+            *) echo "::error::Unexpected API status (HTTP ${code}); cannot establish authorization behavior."; exit 1 ;;
+          esac
+          {
+            echo '## Anonymous PostgREST authorization'
+            echo ''
+            echo "- Workspace SELECT returned HTTP ${code} (expected 401 or 403)"
+            echo '- Read-only: no inserts, updates, deletes, or private records requested'
+            echo '- This does not replace authenticated role or RLS tests'
+          } >> "${GITHUB_STEP_SUMMARY}"
