@@ -15,6 +15,10 @@ This lab is for actual Auth/PostgREST behavior testing. The SQL setup file is ON
 5. Each test user must enroll a distinct TOTP factor and complete MFA so that its access token reports `aal2`. Use Supabase Auth's supported factor enrollment and challenge/verify workflow. Confirm `getAuthenticatorAssuranceLevel()` reports the expected current level. Do not supply TOTP secrets or codes to anyone else.
 6. Use the test project's URL and publishable key in a separate, disposable API test client, **never the deployed production website**. Do not put live test-account passwords or access tokens into the repository, GitHub Actions variables, or logs.
 
+## Required test order
+
+Create the **AAL2 fixture first**: sign in as synthetic account A, finish TOTP, INSERT its own workspace, and verify that one row exists. Then sign out and sign in again **without completing MFA**, and verify the new session really reports `aal1` before checking that SELECT and UPDATE cannot see/change that existing row. Otherwise a zero-row result could be mistaken for RLS enforcement when the workspace simply does not exist. Sign out and finish MFA again to continue the authorized and cross-account cases. Create B's record only after B has completed MFA; confirm it exists from B's own session before testing A's access to it.
+
 ## Test matrix to record (do not claim passes until executed)
 
 | Test | Request identity | Endpoint action | Expected outcome |
