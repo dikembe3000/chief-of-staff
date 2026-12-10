@@ -111,6 +111,27 @@ The offline synthetic regression suite has been expanded to test completion and 
 
 These are **user-confirmed manual browser checks**, not an independent security or accessibility certification. Together with the previously passing 22-case offline synthetic regression suite, the planned Version 1.8.3 acceptance checks are complete. Version 1.8.4 final regression review remains the next milestone; V1.5 security-review evidence gaps and institutional authorization requirements remain open separately.
 
+## 1.8.4 — Final quality-assurance regression
+
+**Automated implementation complete; manual browser sign-off pending (December 10, 2026).**
+
+Extended the offline, synthetic Node regression suite from 22 to **30 cases** to cover cross-view task completion, canceled confirmations, retention of linked blocks, prevention of duplicate source conversions after a task has been completed, handling of missing task references, escaped linked-task labels, read-only rendering, and key application security invariants. GitHub Actions **run 48674827333 passed** (30/30). Secret scanning also passed for this commit. The continuous test workflow is now labeled **Version 1.8 Functional Regression**, while retaining its existing file path and triggers.
+
+### Manual browser sign-off checklist (synthetic data only)
+
+1. Recheck Daily priorities, Action Center and Weekly planner with several dated, undated and completed synthetic tasks. Confirm due dates and correct counts across all three views.
+2. Create a synthetic task, schedule a linked work block, refresh, and confirm the link and planned-block count persist. Edit the work block to confirm source linkage is retained.
+3. Cancel a task completion prompt; confirm the task remains open and no date/status is changed. Then complete it and confirm it disappears from each open-items view.
+4. Confirm completed tasks still retain their linked work blocks, and that those blocks remain editable in Weekly planner even if the source task is removed.
+5. Convert meeting and report actions to tasks; confirm duplicate prevention before and after task completion.
+6. Check navigation and editing of task, grant, follow-up, event, work block, meeting and project report records. Check empty states.
+7. Test the latest app at mobile/narrow width, keyboard-only, and 200% zoom, looking for clipping, focus and dialog problems.
+8. Sign out and sign back in to verify MFA. Confirm inactivity lock and private JSON import refusal. Do **not** intentionally induce production cloud conflicts or upload protected institutional data.
+
+**Release scope:** This pass adds automated QA coverage, not new features or database changes. The static GitHub Pages deployment and standard security workflows are separately tracked; manual checks are still needed before marking Version 1.8 fully accepted.
+
+**Security qualification:** These tests do not constitute a penetration test, accessibility certification or university authorization to use protected records. The Version 1.5 security review still needs documented per-case authenticated API/RLS test evidence. Private institutional data imports remain disabled.
+
 ## Automated regression
 
 The offline synthetic Node test suite in [security/action-center-regression.test.cjs](security/action-center-regression.test.cjs) now includes daily overview coverage: due dates, calendar blocks, source navigation, empty/undated handling and safe escaping. It runs through the existing GitHub-hosted functional regression workflow without Supabase credentials or network requests.
