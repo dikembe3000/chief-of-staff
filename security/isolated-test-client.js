@@ -98,7 +98,7 @@
   const audit = [];
   function record(label, passed, detail) {
     audit.push((passed ? 'PASS' : 'FAIL') + ': ' + label + ' — ' + detail);
-    $('apiResults').textContent = audit.join('\\n');
+    $('apiResults').textContent = audit.join('\n');
   }
   const uuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
   async function identity(required) {
@@ -146,7 +146,7 @@
   };
   $('copyResults').onclick = async () => {
     try {
-      await navigator.clipboard.writeText(audit.join('\\n'));
+      await navigator.clipboard.writeText(audit.join('\n'));
       status('Only sanitized PASS/FAIL labels were copied.');
     } catch(e) { fail(e); }
   };
