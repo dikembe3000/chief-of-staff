@@ -13,8 +13,7 @@ function segment(start,end) {
   return app.slice(a,b);
 }
 const production = segment('function taskOrigin(', 'const recurrenceTypes=')+
-  '\n'+segment('// V1.7.3: view-only filters', 'function render(){document.body.className')+
-  '\n'+segment('// Version 1.8.1: a derived daily-priorities overview', 'function render(){document.body.className');
+  '\n'+segment('// V1.7.3: view-only filters', 'function render(){document.body.className');
 
 function fixture() {
   let nextId=0, renderCount=0;
