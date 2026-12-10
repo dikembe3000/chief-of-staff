@@ -1,0 +1,81 @@
+name: Deploy verified local Supabase library
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-verified-supabase
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out deployment branch
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: true
+      - name: Set up Node.js 24
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install exact official package without scripts
+        run: |
+          npm install --ignore-scripts --save-exact --package-lock-only
+          npm ci --ignore-scripts
+          npm audit signatures
+          npm audit --omit=dev --audit-level=low
+      - name: Verify package, bundle, and license
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "const p=require('./node_modules/@supabase/supabase-js/package.json'); if (p.version!=='2.89.0' || p.license!=='MIT') process.exit(1)"
+          test -f vendor/LICENSE
+          grep -q 'MIT License' vendor/LICENSE
+          grep -q 'Copyright (c) 2020 Supabase' vendor/LICENSE
+          printf '%s  %s\n' '095640c157e0463ca9676055d983d32d1236ac1f3d33e20b654f741f7d363402' 'node_modules/@supabase/supabase-js/dist/umd/supabase.js' | sha256sum --check --status
+          node --check node_modules/@supabase/supabase-js/dist/umd/supabase.js
+      - name: Stage bundle and tighten script policy atomically
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p vendor
+          cp node_modules/@supabase/supabase-js/dist/umd/supabase.js vendor/supabase.js
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path('index.html')
+          content = html.read_text(encoding='utf-8')
+          changes = [
+              ("script-src 'self' https://cdn.jsdelivr.net;", "script-src 'self';"),
+              ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js">', '<script src="vendor/supabase.js">')
+          ]
+          for old, new in changes:
+              if content.count(old) != 1:
+                  raise SystemExit('Expected exactly one reference: ' + old)
+              content = content.replace(old, new)
+          if 'https://cdn.jsdelivr.net' in content:
+              raise SystemExit('Unexpected CDN reference remains in HTML')
+          html.write_text(content, encoding='utf-8')
+          PY
+          git diff --check
+          git diff -- index.html
+      - name: Commit reviewed deployment to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html vendor/supabase.js
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo 'Already deployed; no changes needed.'
+          else
+            git commit -m 'Host verified Supabase JS locally and restrict CSP script sources'
+            git push origin HEAD:main
+          fi
