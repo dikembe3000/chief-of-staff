@@ -62,6 +62,21 @@ The Action Center now offers an in-memory search of titles and sources, filters 
 8. Confirm that a blank workspace shows sensible empty-state messages and that filters reset on signout.
 9. Recheck the Action Center on a narrow viewport and confirm existing MFA, conflict handling, and private-import restrictions remain intact.
 
+## Increment 3 browser acceptance results — December 10, 2026
+
+**User-reported: 8/8 PASS.** Confirmed with synthetic data:
+
+- Source filtering displayed only matching items.
+- Deadline-category filtering displayed the expected records.
+- High-priority-only filtering excluded normal-priority items.
+- Search returned the expected synthetic task.
+- Open item navigated to an existing task or follow-up for editing.
+- Linked meetings and project reports opened their source records.
+- Clear filters restored all items.
+- Refresh preserved existing task links and deadlines.
+
+This is user-confirmed browser acceptance evidence, not an independent automated browser test. No data migration or production security-policy change was required.
+
 ## Candidate priorities for Version 1.7
 
 1. **Integrated action center (implemented; awaiting browser regression).** One synthetic-only view collects outstanding tasks, meeting action items, reporting deadlines and recurring obligations, with links to their existing modules. Avoid duplicate storage; derive from existing workspace arrays. Prioritize overdue, due today, this week and unscheduled items.
