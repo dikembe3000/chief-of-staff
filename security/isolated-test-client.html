@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Isolated Supabase MFA Test Lab</title>
   <style>
-    *{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#263a33;background:#f6f7f3;margin:0;padding:24px}main{max-width:720px;margin:auto}h1{font-size:1.75rem}section{border:1px solid #cedbd4;border-radius:12px;background:white;padding:20px;margin:18px 0}label{display:block;margin:12px 0;font-weight:600}input{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #91a79a;border-radius:6px;font:inherit}button{padding:9px 15px;margin:6px 8px 6px 0;border:0;border-radius:6px;background:#286b50;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}#qr{max-width:220px;display:block;margin:12px 0}#qr[hidden],section[hidden],p[hidden]{display:none!important}#status{white-space:pre-wrap;background:#eef2ef;padding:12px;border-radius:6px}small{color:#51675c}.warning{border-left:4px solid #ad7039;padding-left:12px}
+    *{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#263a33;background:#f6f7f3;margin:0;padding:24px}main{max-width:720px;margin:auto}h1{font-size:1.75rem}section{border:1px solid #cedbd4;border-radius:12px;background:white;padding:20px;margin:18px 0}label{display:block;margin:12px 0;font-weight:600}input{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #91a79a;border-radius:6px;font:inherit}button{padding:9px 15px;margin:6px 8px 6px 0;border:0;border-radius:6px;background:#286b50;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}#qr{max-width:220px;display:block;margin:12px 0}#qr[hidden],section[hidden],p[hidden]{display:none!important}#apiResults{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2ef;padding:12px;border-radius:6px}#status{white-space:pre-wrap;background:#eef2ef;padding:12px;border-radius:6px}small{color:#51675c}.warning{border-left:4px solid #ad7039;padding-left:12px}
   </style>
   <script src="../vendor/supabase.js" defer></script>
   <script src="./isolated-test-client.js" defer></script>
@@ -40,6 +40,36 @@
     <button id="verify">Verify TOTP</button>
     <button id="check">Recheck MFA assurance</button>
     <small>When the display reads <strong>aal2</strong>, this test account is ready. Sign out, then repeat for the other test account. The second login may show aal1 until TOTP is verified.</small>
+  </section>
+  <section id="api" hidden>
+    <h2>4. Live workspace API security tests</h2>
+    <p><strong>Isolated test accounts only.</strong> Every request uses the current session and synthetic data. Results show PASS or FAIL without displaying tokens, passwords, or workspace contents.</p>
+    <p id="apiIdentity">No signed-in test account.</p>
+    <label>Other synthetic test account ID (UUID; keep it out of chat)
+      <input id="otherId" type="text" autocomplete="off" spellcheck="false" placeholder="Paste the other account's test UUID">
+    </label>
+    <p><small>Copy your own test UUID below to your private notes when signing in as each account. Do not send it to us.</small></p>
+    <button id="copyOwn">Copy own synthetic account ID</button>
+    <div>
+      <button id="ownInsert">AAL2: INSERT own workspace (once per account)</button>
+      <button id="ownRead">AAL2: SELECT own workspace</button>
+      <button id="ownUpdate">AAL2: UPDATE own workspace</button>
+    </div>
+    <div>
+      <button id="preRead">AAL1: SELECT existing own workspace</button>
+      <button id="preUpdate">AAL1: UPDATE existing own workspace</button>
+      <button id="preInsert">AAL1: INSERT new own workspace (no existing row!)</button>
+    </div>
+    <div>
+      <button id="otherRead">AAL2: SELECT other workspace</button>
+      <button id="otherUpdate">AAL2: UPDATE other workspace</button>
+      <button id="otherInsert">AAL2: INSERT for other account (other must have NO row!)</button>
+      <button id="ownDelete">AAL2: DELETE own workspace (must fail)</button>
+    </div>
+    <p class="warning"><strong>Test order matters.</strong> Read the instructions before trying INSERT for another account. An existing primary-key row can cause a false result. All writes use synthetic values only.</p>
+    <h3>Test results</h3>
+    <pre id="apiResults" aria-live="polite">No API tests run.</pre>
+    <button id="copyResults">Copy sanitized results</button>
   </section>
   <section aria-live="polite">
     <h2>Result</h2>
