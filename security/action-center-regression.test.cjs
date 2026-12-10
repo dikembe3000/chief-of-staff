@@ -43,6 +43,7 @@ function fixture() {
     esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
     btn:(label,action,id='')=>'<button data-action="'+action+'" data-id="'+String(id)+'">'+label+'</button>',
     panel:(title,body)=>'<section><h2>'+title+'</h2>'+body+'</section>',
+    navlink:(name)=>'<button data-action="nav" data-id="'+name+'">View all</button>',
     fmt:d=>d || 'No deadline',today:()=> '2026-12-10',
     uid:()=> 'synthetic-task-'+(++nextId),
     render:()=>{renderCount++},
