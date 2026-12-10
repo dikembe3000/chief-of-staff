@@ -248,3 +248,79 @@ test('V1.8.3 linked block validation, saving, cancel reset and lock behavior rem
   assert.match(app,/function lock\(\)\{planTaskId=null/);
   assert.match(app,/if\(v\?\.blocks\?\.some\(b=>b\.taskId!==undefined/);
 });
+
+
+test('V1.8.4 completed tasks disappear consistently across all three planning views',()=>{
+  const f=fixture();
+  assert.match(f.html(),/Urgent today/);
+  assert.match(f.set('dailyPriorities()'),/Urgent today/);
+  assert.match(f.set('planner(true)'),/Urgent today/);
+  assert.equal(f.set("completeLinkedTask('t-today')"),true);
+  assert.doesNotMatch(f.html(),/Urgent today/);
+  assert.doesNotMatch(f.set('dailyPriorities()'),/Urgent today/);
+  assert.doesNotMatch(f.set('planner(true)'),/Urgent today/);
+  assert.equal(f.state.tasks.find(t=>t.id==='t-today').completed,'2026-12-10');
+});
+test('V1.8.4 canceled completion makes no state changes or render',()=>{
+  const f=fixture(),before=JSON.stringify(f.state);
+  f.ctx.confirm=()=>false;
+  assert.equal(f.set("completeLinkedTask('t-today')"),false);
+  assert.equal(JSON.stringify(f.state),before);
+  assert.equal(f.renders(),0);
+});
+test('V1.8.4 cross-view linked block behavior survives task completion',()=>{
+  const f=fixture();
+  f.state.blocks.push({id:'linked1',name:'Focus on urgent',date:'2026-12-10',time:'15:00',taskId:'t-today'});
+  assert.match(f.html(),/1 planned block\(s\)/);
+  assert.match(f.set('dailyPriorities()'),/1 planned block\(s\)/);
+  assert.match(f.set('planner(true)'),/Focus on urgent/);
+  assert.equal(f.set("completeLinkedTask('t-today')"),true);
+  assert.doesNotMatch(f.html(),/Urgent today/);
+  assert.match(f.set('dailyPriorities()'),/Focus on urgent/);
+  assert.match(f.set('planner(true)'),/Focus on urgent/);
+  assert.equal(f.state.blocks.find(b=>b.id==='linked1').taskId,'t-today');
+});
+test('V1.8.4 duplicate task conversions remain prevented after changing task status',()=>{
+  const f=fixture();
+  assert.equal(f.set("transferSource('meeting','m1','a1')"),true);
+  const t=f.state.tasks.find(t=>t.sourceActionId==='a1');
+  assert.ok(t);
+  assert.equal(f.set("completeLinkedTask('"+t.id+"')"),true);
+  assert.equal(f.set("transferSource('meeting','m1','a1')"),false);
+  assert.equal(f.state.tasks.filter(t=>t.sourceActionId==='a1').length,1);
+  assert.equal(f.set("transferSource('report','r1',0)"),true);
+  const p=f.state.tasks.find(t=>t.sourceActionIndex===0);
+  assert.equal(f.set("completeLinkedTask('"+p.id+"')"),true);
+  assert.equal(f.set("transferSource('report','r1',0)"),false);
+  assert.equal(f.state.tasks.filter(t=>t.sourceActionIndex===0).length,1);
+});
+test('V1.8.4 unlinked and orphaned work blocks display without throwing',()=>{
+  const f=fixture();
+  f.state.blocks.push({id:'orphan',name:'Historical work',date:'2026-12-10',time:'14:00',taskId:'missing-task'});
+  assert.match(f.set('planner(true)'),/Linked task no longer exists/);
+  assert.match(f.set('planner(false)'),/Historical work/);
+  assert.match(f.set('dailyPriorities()'),/Historical work/);
+});
+test('V1.8.4 rendered linked task name is escaped as untrusted input',()=>{
+  const f=fixture();
+  f.state.blocks.push({id:'linked1',name:'Safe work',date:'2026-12-10',time:'15:00',taskId:'t-today'});
+  f.state.tasks.find(t=>t.id==='t-today').name='<svg onload=alert(1)>';
+  const h=f.set('planner(true)');
+  assert.doesNotMatch(h,/<svg onload=/);
+  assert.match(h,/&lt;svg onload=alert\(1\)&gt;/);
+});
+test('V1.8.4 planning views do not mutate workspace until a confirmed action',()=>{
+  const f=fixture(),before=JSON.stringify(f.state);
+  f.set('dailyPriorities()');f.html();f.set('planner(true)');f.set('planner(false)');
+  assert.equal(JSON.stringify(f.state),before);
+  assert.equal(f.renders(),0);
+});
+test('V1.8.4 security-critical production gates remain in place',()=>{
+  const html=fs.readFileSync('index.html','utf8');
+  assert.match(html,/script-src 'self';/);
+  assert.match(html,/object-src 'none'/);
+  assert.match(app,/currentLevel!=='aal2'/);
+  assert.match(app,/Workspace import is paused pending university authorization\./);
+  assert.match(app,/if\(!ready\|\|blocked\)return false;/);
+  assert.match(app,/if\(v\?\.blocks\?\.some\(b=>b\.taskId!==undefined/);
+});
