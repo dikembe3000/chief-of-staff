@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://*.supabase.co; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isolated Supabase MFA Test Lab</title>
+  <style>
+    *{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#263a33;background:#f6f7f3;margin:0;padding:24px}main{max-width:720px;margin:auto}h1{font-size:1.75rem}section{border:1px solid #cedbd4;border-radius:12px;background:white;padding:20px;margin:18px 0}label{display:block;margin:12px 0;font-weight:600}input{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #91a79a;border-radius:6px;font:inherit}button{padding:9px 15px;margin:6px 8px 6px 0;border:0;border-radius:6px;background:#286b50;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}#qr{max-width:220px;display:block;margin:12px 0}#qr[hidden],section[hidden],p[hidden]{display:none!important}#status{white-space:pre-wrap;background:#eef2ef;padding:12px;border-radius:6px}small{color:#51675c}.warning{border-left:4px solid #ad7039;padding-left:12px}
+  </style>
+  <script src="../vendor/supabase.js" defer></script>
+  <script src="./isolated-test-client.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Supabase isolated MFA test lab</h1>
+  <p class="warning"><strong>Test accounts only.</strong> This page must never connect to the production Chief of Staff project. No keys, passwords, tokens, or authenticator secrets are stored in the repository or browser storage. Refreshing the page clears the session.</p>
+  <section id="project">
+    <h2>1. Connect to your isolated project</h2>
+    <label>Isolated Supabase project URL<input id="url" type="url" placeholder="https://your-test-project.supabase.co" autocomplete="off"></label>
+    <label>Isolated project's publishable key<input id="key" type="text" placeholder="sb_publishable_..." autocomplete="off" spellcheck="false"></label>
+    <button id="connect">Use test project</button>
+    <small>Find both values in the isolated project's Supabase dashboard, Project Settings / API. Never enter a service-role or secret key.</small>
+  </section>
+  <section id="auth" hidden>
+    <h2>2. Sign in as test account A or B</h2>
+    <label>Test email<input id="email" type="email" autocomplete="off"></label>
+    <label>Test password<input id="password" type="password" autocomplete="off"></label>
+    <button id="login">Sign in</button>
+    <button id="logout">Sign out / switch account</button>
+  </section>
+  <section id="mfa" hidden>
+    <h2>3. Enroll or verify TOTP</h2>
+    <p id="assurance"></p>
+    <button id="enroll">Enroll new authenticator (only if needed)</button>
+    <p id="enrollInstructions" hidden>Scan this QR code using your authenticator app. Do not share or screenshot the QR code. Enter the current 6-digit code below to activate the factor.</p>
+    <img id="qr" alt="Temporary TOTP enrollment QR code for this isolated test account" hidden>
+    <label>Authenticator's 6-digit code<input id="totp" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code"></label>
+    <button id="verify">Verify TOTP</button>
+    <button id="check">Recheck MFA assurance</button>
+    <small>When the display reads <strong>aal2</strong>, this test account is ready. Sign out, then repeat for the other test account. The second login may show aal1 until TOTP is verified.</small>
+  </section>
+  <section aria-live="polite">
+    <h2>Result</h2>
+    <p id="status">Not connected.</p>
+  </section>
+</main>
+</body>
+</html>
