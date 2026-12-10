@@ -6,6 +6,14 @@ Use a **new disposable Supabase project** that is separate from the deployed Chi
 
 This lab is for actual Auth/PostgREST behavior testing. The SQL setup file is ONLY for the isolated project and **creates a table and policies**; unlike the production read-only SQL check, it must never be run against the live project.
 
+## Optional no-install MFA enrollment page
+
+The repository provides a separate [isolated MFA test page](isolated-test-client.html) hosted at https://dikembe3000.github.io/chief-of-staff/security/isolated-test-client.html. It imports the already-reviewed local Supabase browser library. Enter the **isolated** project's HTTPS URL and its publishable key, then log in with **test accounts only**. Never enter production credentials or an admin/service-role key.
+
+The page refuses the known production project URL, uses `persistSession: false` and `autoRefreshToken: false`, and has no mechanism to write `workspaces` records; it exists to enroll and challenge TOTP factors only. It does not log or upload credentials to GitHub. As with any browser tool, tokens can remain in page memory until the tab closes; sign out and close the tab after testing.
+
+For each account: sign in, use **Enroll new authenticator** if the account has no verified factor, scan the displayed QR privately, enter the one-time code and click **Verify TOTP**. Confirm the displayed current assurance is `aal2`. Sign out and repeat with the other account. For AAL1 checks later, sign in again but do **not** complete the TOTP challenge; confirm the displayed assurance is `aal1`.
+
 ## One-time isolated setup
 
 1. In [Supabase Dashboard](https://supabase.com/dashboard), select **New project**; choose a clearly identifiable test name such as `chief-of-staff-security-test`. Use a separate database password and never share it. Costs and resource limits depend on Supabase's current plan.
