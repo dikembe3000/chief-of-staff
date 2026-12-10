@@ -46,6 +46,22 @@ Implemented in `app.js`:
 
 These are **user-confirmed interactive results**, not automated browser-test evidence. No production data import or database migration was needed.
 
+## Increment 3 — workflow and navigation refinements (implemented; browser acceptance pending)
+
+The Action Center now offers an in-memory search of titles and sources, filters by source and deadline group, a high-priority-only toggle, and a clear-filters action. High-priority tasks sort first within each deadline category. The open-item button takes task, email follow-up and grant/project items directly to their existing edit dialog. Existing meeting and report source links continue to open their originating records. None of these view filters alter the workspace JSON or change RLS/database configuration.
+
+### Synthetic acceptance checks
+
+1. In Action Center, select **Task manager** as Source and confirm only tasks remain; use **Clear filters** to reset.
+2. Select **Overdue**, **Today**, **Next 7 days**, **Later**, and **No deadline** in turn using synthetic items and verify date grouping.
+3. Enable **High priority only** and confirm normal-priority tasks are hidden; disable and confirm they return.
+4. Search for part of a synthetic task title, then select a different source filter and confirm both constraints work.
+5. Choose **Open item** for a task, an email follow-up and a grant/project, and verify the correct existing item opens for editing without changing its content.
+6. Choose **Open source** for a meeting and a report recommendation, verifying source navigation still works.
+7. Confirm converted meeting/report items still show once and their source links persist after reload.
+8. Confirm that a blank workspace shows sensible empty-state messages and that filters reset on signout.
+9. Recheck the Action Center on a narrow viewport and confirm existing MFA, conflict handling, and private-import restrictions remain intact.
+
 ## Candidate priorities for Version 1.7
 
 1. **Integrated action center (implemented; awaiting browser regression).** One synthetic-only view collects outstanding tasks, meeting action items, reporting deadlines and recurring obligations, with links to their existing modules. Avoid duplicate storage; derive from existing workspace arrays. Prioritize overdue, due today, this week and unscheduled items.
