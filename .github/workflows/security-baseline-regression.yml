@@ -1,0 +1,72 @@
+name: Security Baseline Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - app.js
+      - vendor/supabase.js
+      - vendor/LICENSE
+      - security/isolated-test-client.js
+      - .github/workflows/security-baseline-regression.yml
+  schedule:
+    - cron: '31 14 * * 3'
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout without stored credentials
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Setup Node 24
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify security invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check app.js
+          node --check security/isolated-test-client.js
+          node --check vendor/supabase.js
+          printf '%s  %s\n' '095640c157e0463ca9676055d983d32d1236ac1f3d33e20b654f741f7d363402' vendor/supabase.js | sha256sum --check --status
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path('index.html').read_text(encoding='utf-8')
+          app = Path('app.js').read_text(encoding='utf-8')
+          license_text = Path('vendor/LICENSE').read_text(encoding='utf-8')
+          tests = {
+              'self-only JS CSP': "script-src 'self';" in html and
+                  'script-src \'self\' https://' not in html,
+              'local JS dependency only': '<script src="vendor/supabase.js"></script>' in html and
+                  'cdn.jsdelivr.net' not in html,
+              'CSP disallows object/embed': "object-src 'none'" in html and
+                  "base-uri 'none'" in html,
+              'application requires MFA': "currentLevel!=='aal2'" in app,
+              'imports explicitly refused': 'Workspace import is paused pending university authorization.' in app,
+              'no JSON import state assignment': "state=v" not in app and "state = v" not in app,
+              'official MIT notice present': 'MIT License' in license_text and
+                  'Copyright (c) 2020 Supabase' in license_text,
+          }
+          for title, ok in tests.items():
+              print(('PASS' if ok else 'FAIL') + ': ' + title)
+          if not all(tests.values()):
+              raise SystemExit('Security baseline regression failed')
+          PY
+          {
+            echo '## Security baseline regression'
+            echo ''
+            echo '- JavaScript syntax checks: passed'
+            echo '- Verified local Supabase JS checksum: passed'
+            echo '- Security invariants: passed'
+            echo '- Repository permission: read-only; no production data read or written'
+          } >> "$GITHUB_STEP_SUMMARY"
