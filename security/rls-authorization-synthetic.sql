@@ -114,13 +114,13 @@ BEGIN
     WHEN insufficient_privilege THEN NULL;
   END;
 
-END $;
+END $$;
 
 -- Test that an aal2 user CAN insert a row owned by that same user.
 -- Uses a third synthetic account C to avoid the primary-key constraint.
 SELECT set_config('request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-00000000c377","role":"authenticated","aal":"aal2"}', true);
-DO $
+DO $$
 DECLARE n bigint;
 BEGIN
   INSERT INTO public.workspaces(user_id,data,revision,updated_at)
@@ -129,7 +129,7 @@ BEGIN
   SELECT count(*) INTO n FROM public.workspaces
   WHERE user_id='00000000-0000-4000-8000-00000000c377'::uuid;
   IF n <> 1 THEN RAISE EXCEPTION 'FAIL: aal2 could not INSERT and read own row'; END IF;
-END $;
+END $$;
 
 -- Test B has MFA, but cannot read or change account A's workspace.
 SELECT set_config('request.jwt.claims',
