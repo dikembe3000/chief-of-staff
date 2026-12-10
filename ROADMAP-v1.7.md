@@ -77,6 +77,36 @@ The Action Center now offers an in-memory search of titles and sources, filters 
 
 This is user-confirmed browser acceptance evidence, not an independent automated browser test. No data migration or production security-policy change was required.
 
+## Increment 4 — automated quality assurance (implemented)
+
+Implemented `security/action-center-regression.test.cjs` and the GitHub-hosted `.github/workflows/v1.7-functional-regression.yml` workflow. It runs the selected production Action Center, task-origin and transfer functions in an offline Node VM using synthetic fixtures only; no Supabase connection, account tokens, or production data are involved. The workflow runs on relevant pushes, weekly and on manual dispatch.
+
+**Nine automated test cases cover:**
+
+- ISO deadline grouping (overdue, today, week ahead, later, no deadline)
+- Date-filter correctness without changing stored state
+- Combined source, priority and search filtering
+- Empty workspace behavior
+- Meeting conversion, linking and duplicate prevention
+- Project-report conversion and source/index preservation
+- Source navigation for meetings and reports
+- Escaping potentially unsafe user-entered task titles
+- Blocking transfers when the workspace is locked or conflict-blocked
+
+GitHub Actions **run 48610382190 passed** after an initial regression-assertion error was corrected. The production app did not need a functional change for this fix.
+
+### Remaining manual browser acceptance checks
+
+1. Open Action Center on a desktop screen and a narrow/mobile-size browser; confirm there is no horizontal clipping and actions remain usable.
+2. Navigate with keyboard only (Tab, Shift+Tab, Enter, Space): verify navigation, filters, checkboxes, links and dialogs show visible focus and operate as expected.
+3. Use browser zoom at 200%, confirming all navigation and edit controls remain accessible.
+4. Use synthetic-only records to test task add/edit/complete, recurring tasks, calendar navigation, meeting/report conversion, search/filter and cloud persistence across refresh.
+5. Sign out and sign in, confirming MFA still gates workspace access and Action Center filters reset.
+6. Verify rejected private JSON import, correct inactivity lock behavior and safe conflict recovery. Avoid inducing conflicts with data you cannot afford to lose.
+7. Confirm plaintext backup exports are understood and stored securely; never paste them into GitHub or chat.
+
+This automated suite is *not* a full end-to-end test or accessibility certification. The V1.5.6 security review and its incomplete detailed authenticated API evidence remain separate release-gate considerations.
+
 ## Candidate priorities for Version 1.7
 
 1. **Integrated action center (implemented; awaiting browser regression).** One synthetic-only view collects outstanding tasks, meeting action items, reporting deadlines and recurring obligations, with links to their existing modules. Avoid duplicate storage; derive from existing workspace arrays. Prioritize overdue, due today, this week and unscheduled items.
