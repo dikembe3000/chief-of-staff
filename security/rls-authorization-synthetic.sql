@@ -1,150 +1,65 @@
--- Version 1.5.5: Synthetic Supabase RLS authorization test
--- Run manually in Supabase SQL Editor with an administrator session.
--- Entire script is ONE transaction and ends with ROLLBACK.
--- DO NOT run against institutional data. Does not read or export workspace JSON.
--- If a foreign key requires auth.users rows, stop and run in an isolated test project.
--- No service-role key, JWT, password, or recovery code should be pasted here.
-BEGIN;
+-- Version 1.5.5: READ-ONLY production security inspection
+-- This REPLACES the earlier fixture INSERT script, which correctly failed
+-- because public.workspaces.user_id references auth.users(id).
+-- No writes, no fixture creation, no role impersonation, no private JSON reads.
+-- Run in the Supabase SQL Editor. Results describe CONFIGURATION ONLY.
+-- Actual AAL1/AAL2 and cross-account INSERT tests require an isolated project.
 
--- Verify required grants before any synthetic fixture is attempted.
-DO $$
-BEGIN
-  IF has_table_privilege('anon','public.workspaces','SELECT')
-     OR has_table_privilege('anon','public.workspaces','INSERT')
-     OR has_table_privilege('anon','public.workspaces','UPDATE')
-     OR has_table_privilege('anon','public.workspaces','DELETE') THEN
-    RAISE EXCEPTION 'FAIL: anon has workspace privileges';
-  END IF;
-  IF NOT has_table_privilege('authenticated','public.workspaces','SELECT')
-     OR NOT has_table_privilege('authenticated','public.workspaces','INSERT')
-     OR NOT has_table_privilege('authenticated','public.workspaces','UPDATE')
-     OR has_table_privilege('authenticated','public.workspaces','DELETE') THEN
-    RAISE EXCEPTION 'FAIL: authenticated privileges are not SELECT/INSERT/UPDATE only';
-  END IF;
-  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.workspaces'::regclass) THEN
-    RAISE EXCEPTION 'FAIL: row level security is disabled';
-  END IF;
-END $$;
+WITH table_security AS (
+  SELECT c.relrowsecurity AS rls_enabled,
+         c.relforcerowsecurity AS force_rls
+  FROM pg_class c
+  WHERE c.oid = 'public.workspaces'::regclass
+),
+grants AS (
+  SELECT
+    has_table_privilege('anon', 'public.workspaces', 'SELECT') AS anon_select,
+    has_table_privilege('anon', 'public.workspaces', 'INSERT') AS anon_insert,
+    has_table_privilege('anon', 'public.workspaces', 'UPDATE') AS anon_update,
+    has_table_privilege('anon', 'public.workspaces', 'DELETE') AS anon_delete,
+    has_table_privilege('authenticated', 'public.workspaces', 'SELECT') AS auth_select,
+    has_table_privilege('authenticated', 'public.workspaces', 'INSERT') AS auth_insert,
+    has_table_privilege('authenticated', 'public.workspaces', 'UPDATE') AS auth_update,
+    has_table_privilege('authenticated', 'public.workspaces', 'DELETE') AS auth_delete
+),
+policy_info AS (
+  SELECT
+    count(*) AS policy_count,
+    count(*) FILTER (WHERE 'authenticated' = ANY(roles)) AS authenticated_policy_count,
+    bool_or(cmd = 'ALL' OR cmd = 'SELECT') AS has_select_policy,
+    bool_or(cmd = 'ALL' OR cmd = 'INSERT') AS has_insert_policy,
+    bool_or(cmd = 'ALL' OR cmd = 'UPDATE') AS has_update_policy
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'workspaces'
+),
+fk_info AS (
+  SELECT count(*) AS user_fk_count
+  FROM pg_constraint c
+  WHERE c.conrelid = 'public.workspaces'::regclass
+    AND c.contype = 'f'
+    AND c.confrelid = 'auth.users'::regclass
+)
+SELECT
+  s.rls_enabled,
+  s.force_rls,
+  NOT(g.anon_select OR g.anon_insert OR g.anon_update OR g.anon_delete)
+    AS anon_has_no_table_privileges,
+  g.auth_select AND g.auth_insert AND g.auth_update AND NOT g.auth_delete
+    AS authenticated_has_only_expected_table_privileges,
+  p.policy_count,
+  p.authenticated_policy_count,
+  COALESCE(p.has_select_policy, false) AS select_policy_present,
+  COALESCE(p.has_insert_policy, false) AS insert_policy_present,
+  COALESCE(p.has_update_policy, false) AS update_policy_present,
+  f.user_fk_count > 0 AS user_id_references_auth_users
+FROM table_security s
+CROSS JOIN grants g
+CROSS JOIN policy_info p
+CROSS JOIN fk_info f;
 
--- Two synthetic accounts. Intentionally use UUIDs that must not be real auth users.
--- Do not use actual student/faculty/account UUIDs.
--- Ensure the fixture does not already exist; never overwrite genuine data.
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM public.workspaces
-    WHERE user_id IN (
-      '00000000-0000-4000-8000-00000000a155'::uuid,
-      '00000000-0000-4000-8000-00000000b266'::uuid,
-      '00000000-0000-4000-8000-00000000c377'::uuid
-    )
-  ) THEN
-    RAISE EXCEPTION 'FAIL: synthetic test UUID already exists; stop without modifying data';
-  END IF;
-END $$;
-
--- Setup synthetic fixture using administrative role. Transaction rollback removes it.
-INSERT INTO public.workspaces (user_id, data, revision, updated_at)
-VALUES
-('00000000-0000-4000-8000-00000000a155'::uuid, '{"security_test":"synthetic-owner"}'::jsonb, 0, now()),
-('00000000-0000-4000-8000-00000000b266'::uuid, '{"security_test":"synthetic-other"}'::jsonb, 0, now());
-
--- If the previous INSERT fails due to a FK to auth.users, ROLLBACK immediately.
--- Do not create or modify real users to make this script work.
-
--- Assume test account A, before completing MFA.
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-4000-8000-00000000a155","role":"authenticated","aal":"aal1"}', true);
-
-DO $$
-DECLARE n bigint;
-BEGIN
-  SELECT count(*) INTO n FROM public.workspaces
-  WHERE user_id IN ('00000000-0000-4000-8000-00000000a155'::uuid,
-                    '00000000-0000-4000-8000-00000000b266'::uuid);
-  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: aal1 SELECT returned % synthetic rows', n; END IF;
-
-  UPDATE public.workspaces SET revision = revision + 1
-  WHERE user_id='00000000-0000-4000-8000-00000000a155'::uuid;
-  GET DIAGNOSTICS n = ROW_COUNT;
-  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: aal1 UPDATE affected % rows', n; END IF;
-
-  BEGIN
-    INSERT INTO public.workspaces(user_id,data,revision,updated_at)
-    VALUES ('00000000-0000-4000-8000-00000000c377'::uuid,
-            '{"security_test":"blocked-aal1"}'::jsonb,0,now());
-    RAISE EXCEPTION 'FAIL: aal1 INSERT unexpectedly succeeded';
-  EXCEPTION
-    WHEN insufficient_privilege THEN NULL;
-  END;
-END $$;
-
--- Test account A after MFA; INSERT a synthetic owner record.
-SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-4000-8000-00000000a155","role":"authenticated","aal":"aal2"}', true);
-
-DO $$
-DECLARE n bigint;
-BEGIN
-  SELECT count(*) INTO n FROM public.workspaces
-  WHERE user_id='00000000-0000-4000-8000-00000000a155'::uuid;
-  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: aal2 did not see own synthetic row'; END IF;
-
-  SELECT count(*) INTO n FROM public.workspaces
-  WHERE user_id='00000000-0000-4000-8000-00000000b266'::uuid;
-  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: aal2 saw another synthetic account'; END IF;
-
-  UPDATE public.workspaces SET revision=revision+1
-  WHERE user_id='00000000-0000-4000-8000-00000000a155'::uuid;
-  GET DIAGNOSTICS n = ROW_COUNT;
-  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: aal2 own UPDATE affected % rows', n; END IF;
-
-  UPDATE public.workspaces SET revision=revision+1
-  WHERE user_id='00000000-0000-4000-8000-00000000b266'::uuid;
-  GET DIAGNOSTICS n = ROW_COUNT;
-  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: aal2 cross-account UPDATE affected % rows', n; END IF;
-
-  BEGIN
-    INSERT INTO public.workspaces(user_id,data,revision,updated_at)
-    VALUES ('00000000-0000-4000-8000-00000000c377'::uuid,
-            '{"security_test":"blocked-other-owner"}'::jsonb,0,now());
-    RAISE EXCEPTION 'FAIL: cross-account INSERT unexpectedly succeeded';
-  EXCEPTION
-    WHEN insufficient_privilege THEN NULL;
-  END;
-
-END $$;
-
--- Test that an aal2 user CAN insert a row owned by that same user.
--- Uses a third synthetic account C to avoid the primary-key constraint.
-SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-4000-8000-00000000c377","role":"authenticated","aal":"aal2"}', true);
-DO $$
-DECLARE n bigint;
-BEGIN
-  INSERT INTO public.workspaces(user_id,data,revision,updated_at)
-  VALUES ('00000000-0000-4000-8000-00000000c377'::uuid,
-          '{"security_test":"allowed-own-insert"}'::jsonb,0,now());
-  SELECT count(*) INTO n FROM public.workspaces
-  WHERE user_id='00000000-0000-4000-8000-00000000c377'::uuid;
-  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: aal2 could not INSERT and read own row'; END IF;
-END $$;
-
--- Test B has MFA, but cannot read or change account A's workspace.
-SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-4000-8000-00000000b266","role":"authenticated","aal":"aal2"}', true);
-DO $$
-DECLARE n bigint;
-BEGIN
-  SELECT count(*) INTO n FROM public.workspaces
-  WHERE user_id='00000000-0000-4000-8000-00000000a155'::uuid;
-  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: account B read account A row'; END IF;
-  UPDATE public.workspaces SET revision=revision+1
-  WHERE user_id='00000000-0000-4000-8000-00000000a155'::uuid;
-  GET DIAGNOSTICS n = ROW_COUNT;
-  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: account B changed account A row'; END IF;
-END $$;
-
--- Always end by rolling back ALL synthetic fixtures and updates.
-ROLLBACK;
+-- Review exact policy expressions WITHOUT reading any workspace data.
+-- Important: policy presence is not proof of ownership or MFA enforcement.
+SELECT policyname, permissive, roles, cmd, qual, with_check
+FROM pg_policies
+WHERE schemaname = 'public' AND tablename = 'workspaces'
+ORDER BY policyname;
