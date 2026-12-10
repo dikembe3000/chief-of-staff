@@ -107,6 +107,20 @@ GitHub Actions **run 48610382190 passed** after an initial regression-assertion 
 
 This automated suite is *not* a full end-to-end test or accessibility certification. The V1.5.6 security review and its incomplete detailed authenticated API evidence remain separate release-gate considerations.
 
+## Increment 4 manual quality-assurance results — December 10, 2026
+
+**User-reported: 7/7 PASS**, using synthetic test data:
+
+- Desktop and narrow/mobile display showed no horizontal clipping.
+- Keyboard navigation worked with Tab, Shift+Tab, Enter, and Space.
+- Browser controls remained usable at 200% zoom.
+- Tasks, recurring items, meeting actions, and reporting links worked correctly.
+- Edits persisted after saving and reloading.
+- Signout/login required MFA again and reset Action Center filters.
+- Private JSON imports remained blocked and inactivity locking worked.
+
+Together with the previously recorded **9/9 passing automated offline regression tests** (GitHub Actions run 48610382190), this closes the planned Version 1.7.4 acceptance checks. These browser checks are **user-confirmed**, not an independent accessibility audit or production penetration test. All planned V1.7 feature and QA increments have passed their respective user acceptance checks. Follow-up findings from the Version 1.5.6 security review, including archival of detailed authenticated API authorization evidence and formal university authorization before protected data use, remain open and are not waived.
+
 ## Candidate priorities for Version 1.7
 
 1. **Integrated action center (implemented; awaiting browser regression).** One synthetic-only view collects outstanding tasks, meeting action items, reporting deadlines and recurring obligations, with links to their existing modules. Avoid duplicate storage; derive from existing workspace arrays. Prioritize overdue, due today, this week and unscheduled items.
