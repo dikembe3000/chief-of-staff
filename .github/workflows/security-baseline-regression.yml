@@ -51,6 +51,7 @@ jobs:
                   'cdn.jsdelivr.net' not in html,
               'CSP disallows object/embed': "object-src 'none'" in html and
                   "base-uri 'none'" in html,
+              'Action Center recognizes ISO deadlines': r'date:/^\d{4}-\d{2}-\d{2}$/' in app,
               'application requires MFA': "currentLevel!=='aal2'" in app,
               'imports explicitly refused': 'Workspace import is paused pending university authorization.' in app,
               'no JSON import state assignment': "state=v" not in app and "state = v" not in app,
