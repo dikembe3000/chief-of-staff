@@ -1,0 +1,43 @@
+name: Version 1.7 Functional Regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - app.js
+      - security/action-center-regression.test.cjs
+      - .github/workflows/v1.7-functional-regression.yml
+  schedule:
+    - cron: '41 14 * * 4'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source without persistent credentials
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Use Node 24
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Syntax verification
+        run: |
+          node --check app.js
+          node --check security/action-center-regression.test.cjs
+      - name: Run offline synthetic regression suite
+        run: node --test security/action-center-regression.test.cjs
+      - name: Document isolation
+        shell: bash
+        run: |
+          {
+            echo '## Version 1.7 synthetic regression'
+            echo ''
+            echo '- Node test runner executed with fixture-only data'
+            echo '- No Supabase connections, credentials, production data or network queries'
+            echo '- No repository writes or database changes'
+          } >> "$GITHUB_STEP_SUMMARY"
