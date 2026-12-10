@@ -77,6 +77,25 @@ The offline functional regression suite now includes weekly-planner date filteri
 
 These are user-confirmed manual browser checks, not an independent accessibility certification. **Version 1.8.2 acceptance is complete.** No private data, schema change or new API permissions were needed.
 
+## 1.8.3 — Faster follow-through across planning views
+
+**Implemented; synthetic browser acceptance pending.** Version 1.8.3 adds a direct **Complete task** action for open task entries in Daily priorities, Action Center and the full Weekly planner. The action requires explicit confirmation, honors the existing ready/conflict-blocked checks, and updates the original task and completion date instead of creating another record. The task disappears from open-commitment lists once completed.
+
+**Plan time** now records an optional `taskId` reference on *newly saved* work blocks, so the Weekly planner can display which task a scheduled work block relates to. Daily priorities and Action Center show a planned-block count for linked tasks. Existing unlinked work blocks remain valid. A linked block stays on the planner after its task is completed and remains separately editable; completion does not delete planned time or change deadlines. Creating a work block still requires the user to press **Save**, and cancel or signout clears the unsaved source link. This is a backward-compatible optional workspace JSON property, not a new database column or migration.
+
+### Synthetic browser acceptance checks
+
+1. Create an unfinished synthetic task with a deadline. Open Daily priorities, Action Center and Weekly planner; confirm the task has a **Complete task** action in the relevant views.
+2. In Daily priorities select **Plan time** for the synthetic task. Cancel the form and confirm no work block is created.
+3. Repeat **Plan time**, choose a time and Save. Verify a work block appears in Weekly planner with its source task label, and that the original deadline remains unchanged.
+4. Verify the source task shows its linked planned-block count in Daily priorities and Action Center, including after saving and refreshing.
+5. Select **Complete task**, confirm the prompt, and verify the original task is completed and disappears from open priority lists and weekly due-commitment lists.
+6. Confirm the linked work block remains on the planner after task completion and can still be opened for editing.
+7. Verify the completion confirmation can be canceled without changing a task; confirm other existing task/follow-up/source navigation remains intact.
+8. Check mobile layout and keyboard navigation. Confirm existing MFA, inactivity lock and disabled private JSON imports remain unchanged.
+
+The offline synthetic regression suite has been expanded to test completion and linked-block behavior. It is not an end-to-end browser test or a formal security audit.
+
 ## Automated regression
 
 The offline synthetic Node test suite in [security/action-center-regression.test.cjs](security/action-center-regression.test.cjs) now includes daily overview coverage: due dates, calendar blocks, source navigation, empty/undated handling and safe escaping. It runs through the existing GitHub-hosted functional regression workflow without Supabase credentials or network requests.
