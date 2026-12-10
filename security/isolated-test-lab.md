@@ -23,9 +23,22 @@ For each account: sign in, use **Enroll new authenticator** if the account has n
 5. Each test user must enroll a distinct TOTP factor and complete MFA so that its access token reports `aal2`. Use Supabase Auth's supported factor enrollment and challenge/verify workflow. Confirm `getAuthenticatorAssuranceLevel()` reports the expected current level. Do not supply TOTP secrets or codes to anyone else.
 6. Use the test project's URL and publishable key in a separate, disposable API test client, **never the deployed production website**. Do not put live test-account passwords or access tokens into the repository, GitHub Actions variables, or logs.
 
-## Required test order
+## Run the API verification controls (test accounts only)
 
-Create the **AAL2 fixture first**: sign in as synthetic account A, finish TOTP, INSERT its own workspace, and verify that one row exists. Then sign out and sign in again **without completing MFA**, and verify the new session really reports `aal1` before checking that SELECT and UPDATE cannot see/change that existing row. Otherwise a zero-row result could be mistaken for RLS enforcement when the workspace simply does not exist. Sign out and finish MFA again to continue the authorized and cross-account cases. Create B's record only after B has completed MFA; confirm it exists from B's own session before testing A's access to it.
+Open the [isolated MFA and API test page](isolated-test-client.html). Its API section appears after signing in. It runs genuine Supabase client requests against the isolated project; it does not use administrator credentials. The result panel contains only PASS/FAIL, error codes and row counts. **Use only synthetic records and inspect the result after each action.**
+
+Run tests in this order to avoid misleading primary-key errors or empty-table false passes:
+
+1. **Account A, first login, before MFA (aal1):** click **AAL1: INSERT new own workspace**. It must fail with an RLS/permission error (`42501`). No A row exists yet.
+2. **Account A, complete MFA (aal2):** click **AAL2: INSERT own workspace**, then **SELECT own workspace**, then **UPDATE own workspace**. Each must pass with one row. Privately copy A's synthetic account ID using **Copy own synthetic account ID**. Do not share it in chat.
+3. **Account A, sign out and sign in again without TOTP (aal1):** verify `aal1` is displayed. Click **AAL1: SELECT existing own workspace** and **AAL1: UPDATE existing own workspace**. Both must show zero rows or denied. They are meaningful now because A's row was previously confirmed to exist.
+4. **Account B, sign in and complete MFA (aal2):** click **AAL2: INSERT own workspace**, then **SELECT own workspace**, then **UPDATE own workspace**. Each must pass with one row. Copy B's test account ID privately. **Do not try the cross-account INSERT button against A's existing row**, since a duplicate-key failure is not proof of RLS.
+5. **Account B, same aal2 session:** enter A's test UUID in **Other synthetic test account ID**, then click **SELECT other workspace**, **UPDATE other workspace**, and **DELETE own workspace**. These must show zero rows or rejected permissions. Because A's record exists, the cross-account SELECT/UPDATE negatives are meaningful.
+6. **Account A, sign in and complete MFA (aal2):** enter B's test UUID, then click **SELECT other workspace**, **UPDATE other workspace**, and **DELETE own workspace**. These must also be blocked.
+7. **Cross-account INSERT:** with both A and B rows existing, **do not run this button yet**. The current table uses `user_id` as its primary key, and a duplicate-key error would make this test inconclusive. To test this case later, use a fresh third synthetic account C with no workspace row and attempt an INSERT for C while logged in as A (aal2); verify an RLS error rather than a foreign-key or duplicate-key error.
+8. **Signed-out anonymous check:** sign out, then use the existing isolated anonymous REST check or the documented production anonymous probe. The production probe already passed with HTTP 401; a separate isolated-project anonymous request remains pending.
+
+The web page is a **test harness, not a replacement for the real application**. It never changes the production Chief of Staff project. Test fixture data in the isolated Supabase project persists until the disposable project is deleted.
 
 ## Test matrix to record (do not claim passes until executed)
 
