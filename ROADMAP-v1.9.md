@@ -1,0 +1,44 @@
+# Chief of Staff — Version 1.9: Google Workspace integration
+
+Status: **1.9.0 synthetic-only integration preview implemented; real Google connection not authorized or configured.**
+
+## Purpose and scope
+
+The intended eventual account is a **university-managed Google Workspace account**. Development and testing must remain synthetic-only until formal university authorization for the specific data categories and integration is granted. The current app is public-source GitHub Pages with authenticated Supabase workspace storage and a restrictive AAL2 owner-access policy. Do not put Google client secrets, refresh tokens, OAuth credentials, private Gmail or Calendar records, or real institutional records in this repository, chat, or existing workspace JSON.
+
+## 1.9.0 — Synthetic integration preview
+
+- New **Google Workspace preview** sidebar page available after Chief of Staff sign-in.
+- Static same-origin module `integration/google-workspace-preview.js` contains synthetic-only Calendar and Gmail sample data, adapter functions for Calendar event records and Gmail metadata headers, and safe length/cap limits.
+- The Gmail preview includes only sender, subject, read/unread state and a synthetic identifier; no message bodies, attachments or live messages.
+- Preview items are read-only, generated in browser memory, and isolated from the current Action Center, Daily Priorities, tasks, calendar events, Supabase storage, and cloud save.
+- New synthetic tests `security/google-workspace-preview.test.cjs` run alongside the existing functional regression suite.
+- The `script-src 'self'` CSP, existing authentication gates, RLS policies, and private workspace import ban are unchanged.
+- **No OAuth flow, Google API call, live account connection, Gmail synchronization, or calendar synchronization has been enabled.** Google mail/calendar links in the sidebar remain simple outbound navigation.
+
+## Architecture for a future authorized read-only connection
+
+1. **Institutional authorization first.** Determine whether the university-managed Google Workspace domain permits third-party OAuth applications, what scopes and data classifications are allowed, and whether institution-admin approval, Google OAuth verification, security assessment, DPA/vendor review or retention rules apply. Do not use a live university account as a workaround.
+2. **Dedicated separate development environment.** Use an institutionally approved or disposable non-university Google test tenant with solely synthetic emails/events, separate OAuth client registration and a clearly labeled test origin. Never reuse production Supabase workspace records as a token store or staging inbox.
+3. **Read-only Calendar before Gmail.** Minimize scopes and show events as a separate external source; do not copy external records into workspace JSON, trigger actions, invite attendees, or create/edit events automatically. Handle time zones, all-day items, cancellations, recurrence, and pagination.
+4. **Gmail needs stricter review.** Even read-only or metadata Gmail scopes can be restricted by Google. Start from the least permissible scope, with explicit user authorization and transparent account/data scope. Avoid message bodies, attachments and labels in production storage without separate approval.
+5. **OAuth deployment design must be reviewed.** Use documented Google Identity Services OAuth authorization and token handling appropriate for the site architecture; consider whether a secured backend or browser-only short-lived, in-memory tokens is permissible. No client secret in the static bundle, no silent token persistence, no account-wide shared tokens. Recheck CSP, domain/redirect registration, signout and expiry/revocation behavior, and institution security requirements.
+6. **Consent before action.** After future approval, treat read-only Google data as separate context; require confirmation before creating a local task. Use stable source IDs to prevent duplication, but do not copy real message text to the existing JSON workspace without authorization.
+7. **Release gate.** Obtain institutional signoff, execute synthetic end-to-end OAuth/API regression in a disposable environment, document threat model, account lifecycle, access boundaries, consent, storage/retention, error handling, token revocation, and complete the existing V1.5 authenticated API/RLS evidence.
+
+## Synthetic browser acceptance checklist for 1.9.0
+
+1. Sign in with the existing synthetic-data workspace account and open **Google Workspace preview** from the sidebar.
+2. Confirm the prominent **SIMULATED DATA ONLY** notice, and the absence of any Google Connect/Authorize control.
+3. Confirm three synthetic Calendar event examples and two synthetic Gmail metadata rows display, with no actual Google account name, real email or institutional content.
+4. Use the Daily Priorities, Weekly Planner and Action Center links; verify existing navigation and data are unchanged.
+5. Refresh and confirm the preview remains available while no synthetic Gmail/Calendar record was persisted to tasks, events, or workspace JSON.
+6. Confirm the existing MFA/inactivity lock and disabled private JSON import continue to work.
+7. Verify keyboard navigation, mobile/narrow width and 200% browser zoom.
+8. Confirm there were no requests to Gmail or Google Calendar APIs and no Google sign-in prompts (developer-tools Network tab optional).
+
+## Constraints and known follow-ups
+
+- V1.5.6 detailed isolated authenticated API evidence and a final dynamic HTML audit remain open.
+- Existing integrations to Gmail and Calendar are **not live connections**; this project does not have institutional approval for protected account content.
+- Review and upgrade pinned dependencies and their hash audits deliberately, not by blind merge.
