@@ -57,6 +57,25 @@ Security documentation prepared for institutional review:
 4. Confirm Chief of Staff made no Google API calls, loaded no live calendar information and wrote nothing to the Supabase workspace.
 5. Confirm no institutional data was pasted into the Daily Briefing, and MFA, inactivity lock and private-import ban still work.
 
+## 1.9.2 — ChatGPT-assisted weekly planning (Option A)
+
+**Implemented for synthetic or institutionally permitted planning only.** The full Weekly planner and Google Workspace preview now offer **Copy ChatGPT weekly plan request**. This copies a static, privacy-conscious prompt to the clipboard and does not read or export workspace records, calendar events, OAuth tokens, or account identifiers. The user may run it in ChatGPT using the connected Calendar app only where institutional policy permits.
+
+The prompt requests general busy/free periods, potential conflicts, and suggested focus blocks for Teaching, Administration, Research and Service. It instructs ChatGPT not to disclose sensitive event titles, attendees or other identifying details, make Google Calendar changes, or push information to Chief of Staff. Any work block entered into the dashboard remains **manual and synthetic or explicitly approved non-identifying data**. This is not real synchronization and does not imply institutional authorization.
+
+### Version 2.0 — Direct Google Calendar integration (Option B, proposed and approval-gated)
+
+After institutional security, privacy and Google Workspace administrator approval, propose a dedicated OAuth client for Chief of Staff, **read-only Calendar API access**, and an in-memory Google Calendar overlay for Daily Priorities and Weekly Planner. Implement refresh/expiration, revocation, scope minimization, recurring/all-day/time-zone events, privacy filters and source-aware deduplication. Google events must not automatically persist to Supabase, create or modify tasks, or update Calendar without explicit separately reviewed consent. Develop in an isolated environment with synthetic Google accounts first. Gmail is an independent and later approval gate due to different API scope and content risks.
+
+### Synthetic 1.9.2 acceptance checks
+
+1. On **Weekly planner**, find **Copy ChatGPT weekly plan request** and copy the request successfully.
+2. In **Google Workspace preview**, find the same weekly planning option and its Version 2.0 notice.
+3. Confirm the copied request contains general planning instructions only, not saved tasks, live events, attendee names, secrets or Google access tokens.
+4. Confirm the prompt explicitly prohibits automatic Google Calendar changes and transfer to Chief of Staff.
+5. Create a synthetic work block manually as a result of a fictional plan; verify that nothing is synchronized automatically.
+6. Verify prior task/meeting scheduling, browser persistence, keyboard accessibility, mobile presentation, MFA and private import restrictions.
+
 ## Constraints and known follow-ups
 
 - V1.5.6 detailed isolated authenticated API evidence and a final dynamic HTML audit remain open.
