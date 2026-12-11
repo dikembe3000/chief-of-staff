@@ -13,6 +13,7 @@ function segment(start,end) {
   return app.slice(a,b);
 }
 const production = segment('function taskOrigin(', 'const recurrenceTypes=')+
+  '\n'+segment('// V1.9.3: synthetic-only in-memory demonstration', 'function calendar(full)')+
   '\n'+segment('function weekDates(){', 'function analytics(full)')+
   '\n'+segment('// V1.7.3: view-only filters', 'function render(){document.body.className');
 
@@ -39,6 +40,7 @@ function fixture() {
   };
   const context={
     state,ready:true,blocked:false,meetingSelected:'',reportSelected:'',view:'',weekOffset:0,
+    GoogleWorkspacePreview:{mode:'synthetic-only',syntheticMorningBriefing:()=>({headline:'Synthetic morning',priorities:['Sample work'],items:[]})},
     // Same escaping and navigation serialization contract as app.js.
     esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
     btn:(label,action,id='')=>'<button data-action="'+action+'" data-id="'+String(id)+'">'+label+'</button>',
