@@ -6,6 +6,8 @@ on:
     paths:
       - app.js
       - security/action-center-regression.test.cjs
+      - integration/google-workspace-preview.js
+      - security/google-workspace-preview.test.cjs
       - .github/workflows/v1.7-functional-regression.yml
   schedule:
     - cron: '41 14 * * 4'
@@ -29,15 +31,17 @@ jobs:
         run: |
           node --check app.js
           node --check security/action-center-regression.test.cjs
+          node --check integration/google-workspace-preview.js
+          node --check security/google-workspace-preview.test.cjs
       - name: Run offline synthetic regression suite
-        run: node --test security/action-center-regression.test.cjs
+        run: node --test security/action-center-regression.test.cjs security/google-workspace-preview.test.cjs
       - name: Document isolation
         shell: bash
         run: |
           {
             echo '## Version 1.8 synthetic regression'
             echo ''
-            echo '- Node test runner executed with fixture-only data'
+            echo '- Node test runner executed with fixture-only data, including Google Workspace preview'
             echo '- No Supabase connections, credentials, production data or network queries'
             echo '- No repository writes or database changes'
           } >> "$GITHUB_STEP_SUMMARY"
