@@ -4,7 +4,26 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 const google=require('../integration/google-workspace-preview.js');
+test('synthetic dates follow Pacific calendar days across midnight and daylight saving',()=>{
+  const source=fs.readFileSync('integration/google-workspace-preview.js','utf8');
+  for(const [instant,expected,next] of [
+    ['2026-12-11T04:30:00Z','2026-12-10','2026-12-11'],
+    ['2026-03-08T07:30:00Z','2026-03-07','2026-03-08'],
+    ['2026-03-08T08:30:00Z','2026-03-08','2026-03-09'],
+    ['2026-11-01T07:30:00Z','2026-11-01','2026-11-02']
+  ]){
+    class Clock extends Date { constructor(...args){super(...(args.length?args:[instant]));} }
+    const ctx={Date:Clock,Intl,module:{exports:{}}};
+    vm.runInNewContext(source,ctx);
+    const preview=ctx.module.exports.syntheticMorningBriefing();
+    assert.equal(preview.date,expected);
+    assert.equal(preview.items[0].date,expected);
+    assert.equal(preview.items[2].date,next);
+    assert.equal(ctx.module.exports.syntheticCalendar()[0].date,expected);
+  }
+});
 test('preview is explicitly synthetic-only',()=>{
   assert.equal(google.mode,'synthetic-only');
   assert.ok(Object.isFrozen(google));
@@ -91,3 +110,4 @@ test('synthetic preview remains separate from workspace cloud data and expires o
   assert.match(app,/SIMULATED — NOT SAVED/);
   assert.doesNotMatch(app,/state\.briefs\.push\(syntheticBriefingPreview/);
 });
+
