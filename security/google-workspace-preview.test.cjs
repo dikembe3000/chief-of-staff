@@ -60,3 +60,14 @@ test('ChatGPT Option A is a copy-only, privacy-scoped prompt with no Google even
   assert.match(app,/Do not paste real university calendar details/);
   assert.doesNotMatch(app,/GoogleWorkspacePreview\.syntheticMail\(\)\s*\.forEach\([^]*state\./);
 });
+
+test('Option A weekly planning uses copy-only generic instructions with no sync',()=>{
+  const app=fs.readFileSync('app.js','utf8');
+  assert.match(app,/const chatgptWeeklyPlannerPrompt=/);
+  assert.match(app,/if\(a==='google-copy-weekly'\)/);
+  assert.match(app,/btn\('Copy ChatGPT weekly plan request','google-copy-weekly'\)/);
+  assert.match(app,/Do not create, update, move or delete Google Calendar events/);
+  assert.match(app,/Do not send email, call outside services, or automatically store anything in Chief of Staff or Supabase/);
+  assert.match(app,/If the institutional permission for using connected calendar data is unclear/);
+  assert.match(app,/Direct read-only Google Calendar synchronization is proposed for Version 2\.0/);
+});
