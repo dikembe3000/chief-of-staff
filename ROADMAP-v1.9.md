@@ -37,6 +37,26 @@ The intended eventual account is a **university-managed Google Workspace account
 7. Verify keyboard navigation, mobile/narrow width and 200% browser zoom.
 8. Confirm there were no requests to Gmail or Google Calendar APIs and no Google sign-in prompts (developer-tools Network tab optional).
 
+## 1.9.1 — ChatGPT-assisted Calendar workflow and institutional security packet
+
+**Implemented with a strict separation between ChatGPT and the dashboard.** The Google Workspace preview page provides a **Copy ChatGPT calendar briefing request** action and an Open ChatGPT link. The copied prompt asks ChatGPT to use its own Calendar connection only if institutionally permitted, provide a generalized planning summary, and avoid sensitive attendee names, event titles and descriptions. **No live Google data or authorization tokens are retrieved, transmitted or saved by Chief of Staff.** The dashboard's Daily Briefing continues to accept only synthetic or explicitly approved generalized information; copying real institutional content into Supabase is not allowed.
+
+Security documentation prepared for institutional review:
+- [Draft security and deployment assessment](security/institutional-security-review-draft.md)
+- [Authentication/RLS test evidence ledger](security/authorization-evidence-ledger.md)
+- [Isolated synthetic API test instructions](security/isolated-test-lab.md)
+- [Version 1.5.6 baseline review](security/v1.5.6-final-security-review.md)
+
+**Approval packet is not yet complete:** The evidence ledger deliberately leaves isolated AAL1/AAL2, cross-account authorization and cross-account INSERT outcomes pending until observed case by case. A documented XSS/dynamic-HTML review, account recovery and data-retention policy, and institutional Google OAuth scope/permission signoff also remain open. The Google Calendar connection in ChatGPT does not authorize the separate Chief of Staff OAuth application.
+
+### Synthetic browser acceptance
+
+1. Sign in with the synthetic Chief of Staff workspace and open Google Workspace preview.
+2. Select **Copy ChatGPT calendar briefing request**; check that the copied text contains no workspace items, tokens, institutional calendar details or identifiers.
+3. Open ChatGPT manually and, if authorized by institutional policy, submit the prompt using the existing ChatGPT connector. Otherwise test a fictional calendar example.
+4. Confirm Chief of Staff made no Google API calls, loaded no live calendar information and wrote nothing to the Supabase workspace.
+5. Confirm no institutional data was pasted into the Daily Briefing, and MFA, inactivity lock and private-import ban still work.
+
 ## Constraints and known follow-ups
 
 - V1.5.6 detailed isolated authenticated API evidence and a final dynamic HTML audit remain open.
