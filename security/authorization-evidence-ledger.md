@@ -20,7 +20,7 @@ Use [the existing test lab instructions](isolated-test-lab.md) and [isolated tes
 | ID | Scenario | Required observed evidence | Result | Reviewer notes |
 |---|---|---|---|---|
 | AUTH-01 | Anonymous SELECT | HTTP 401/403 or clear denial; identify test vs production probe | **Pending — isolated** | Production anonymous probe previously passed |
-| AUTH-02 | A before MFA: own INSERT | Auth token is aal1, RLS/permission denial, not duplicate or FK error | **Pending** | Perform before A has a row |
+| AUTH-02 | A before MFA: own INSERT | At aal1: denied by RLS | **Pending** | Run before A creates a row; reject PK/FK errors as inconclusive |
 | AUTH-03 | A after MFA: own INSERT | aal2, own row inserted, one returned | **Pending** | |
 | AUTH-04 | A after MFA: own SELECT | aal2, own row retrieved, one returned | **Pending** | |
 | AUTH-05 | A after MFA: own UPDATE | aal2, own row updated, one returned | **Pending** | |
