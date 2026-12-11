@@ -132,6 +132,21 @@ Extended the offline, synthetic Node regression suite from 22 to **30 cases** to
 
 **Security qualification:** These tests do not constitute a penetration test, accessibility certification or university authorization to use protected records. The Version 1.5 security review still needs documented per-case authenticated API/RLS test evidence. Private institutional data imports remain disabled.
 
+## 1.8.4 manual acceptance results — December 10, 2026
+
+**User-reported: 8/8 PASS**, testing synthetic data:
+
+- Daily Priorities, Action Center and Weekly Planner showed consistent open tasks and deadlines.
+- Linked work blocks and task relationships persisted through saving and refreshing.
+- Canceling task completion left the task unchanged; confirming completion removed it from open views.
+- Completed tasks retained editable linked work blocks.
+- Converted meeting and project-report actions did not generate duplicates, even after completion.
+- Navigation to tasks, follow-ups, grants, events, meetings and reports continued to work.
+- Mobile layout, keyboard navigation and 200% browser zoom worked.
+- MFA, inactivity locking and disabled private workspace imports remained enforced.
+
+**Version 1.8 planned development and acceptance testing complete:** 8/8 checks for each of 1.8.1, 1.8.2, 1.8.3 and 1.8.4 were user-confirmed, and the 30-case offline synthetic functional regression suite passed. These are user-reported browser tests, not independent penetration testing or formal accessibility certification. The outstanding Version 1.5 authenticated authorization/RLS evidence and formal university approval for protected data remain separate, open requirements.
+
 ## Automated regression
 
 The offline synthetic Node test suite in [security/action-center-regression.test.cjs](security/action-center-regression.test.cjs) now includes daily overview coverage: due dates, calendar blocks, source navigation, empty/undated handling and safe escaping. It runs through the existing GitHub-hosted functional regression workflow without Supabase credentials or network requests.
