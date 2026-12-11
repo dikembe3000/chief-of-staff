@@ -95,6 +95,19 @@ To safely test the presentation and workflow, a **Preview synthetic morning brie
 
 **Future authorized design:** Prefer a well-defined, minimal briefing schema and explicitly reviewed per-field transfer to a separated data service over pasting unstructured email/calendar content into Supabase JSON. Define consent, source ID deduplication, conflict handling, retention, authorization and rollback before enabling live sync.
 
+### 1.9.3 browser acceptance results — December 10, 2026
+
+**User-reported: 6/6 PASS** on the synthetic morning-briefing preview:
+
+- Opened Google Workspace preview and enabled the synthetic morning-briefing demonstration.
+- Confirmed fictional events and focus blocks appeared on their correct Weekly Planner dates.
+- Confirmed the sample headline and priorities appeared in Daily Briefing.
+- Confirmed synthetic entries were visibly labeled as simulated and not saved.
+- Cleared the preview without affecting existing workspace records.
+- Confirmed refreshing or signing out removed the temporary preview.
+
+These results verify the **synthetic-only preview workflow**; they do not verify importing a real ChatGPT automation response or connecting university Calendar/Gmail data to Chief of Staff. The existing morning briefing automation was observed disabled at the previous check; no schedule or connection permissions were changed. Institutional authorization, detailed AAL1/AAL2 isolated API evidence, and remaining application security review are still open.
+
 ## Constraints and known follow-ups
 
 - V1.5.6 detailed isolated authenticated API evidence and a final dynamic HTML audit remain open.
