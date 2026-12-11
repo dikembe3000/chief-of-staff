@@ -1,0 +1,51 @@
+'use strict';
+// Tests only locally generated examples; no Google account, OAuth token, API
+// call, network request, or production workspace data is used.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const google=require('../integration/google-workspace-preview.js');
+test('preview is explicitly synthetic-only',()=>{
+  assert.equal(google.mode,'synthetic-only');
+  assert.ok(Object.isFrozen(google));
+});
+test('synthetic events normalize to calendar records',()=>{
+  const rows=google.syntheticCalendar();
+  assert.equal(rows.length,3);
+  assert.ok(rows.every(x=>x.source.includes('synthetic')&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)));
+  assert.equal(google.calendarEvent({id:'1',summary:'All-day',start:{date:'2026-12-12'}}).allDay,true);
+  assert.equal(google.calendarEvent({id:'1',summary:'Timed',start:{dateTime:'2026-12-12T13:30:00-08:00'}}).time,'13:30');
+});
+test('invalid calendar entries are rejected',()=>{
+  assert.equal(google.calendarEvent({summary:'No date',start:{}}),null);
+  assert.equal(google.calendarEvent({summary:'',start:{date:'2026-12-10'}}),null);
+  assert.deepEqual(google.normalizeCalendar(null),[]);
+});
+test('synthetic Gmail preview uses header metadata and not content',()=>{
+  const rows=google.syntheticMail();
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].unread,true);
+  const raw={id:'test1',threadId:'thread1',snippet:'PRIVATE CONTENT',payload:{
+    body:{data:'PRIVATE BODY'},headers:[{name:'Subject',value:'Header only'},{name:'From',value:'Tester <tester@example.test>'}]}};
+  const cleaned=google.gmailMetadata(raw);
+  assert.equal(cleaned.subject,'Header only');
+  assert.equal(cleaned.from,'Tester <tester@example.test>');
+  assert.doesNotMatch(JSON.stringify(cleaned),/PRIVATE/);
+  assert.equal(google.gmailMetadata({}),null);
+});
+test('adapter input caps prevent unlimited preview records',()=>{
+  const raw={id:'1',summary:'X',start:{date:'2026-12-10'}};
+  assert.equal(google.normalizeCalendar(Array(100).fill(raw)).length,20);
+  assert.equal(google.calendarEvent({id:'x',summary:'x'.repeat(300),start:{date:'2026-12-10'}}).title.length,180);
+});
+test('no Google credential, network, or persistence paths are introduced',()=>{
+  const preview=fs.readFileSync('integration/google-workspace-preview.js','utf8');
+  const app=fs.readFileSync('app.js','utf8');
+  const html=fs.readFileSync('index.html','utf8');
+  assert.doesNotMatch(preview,/\bfetch\s*\(|XMLHttpRequest|localStorage|sessionStorage|\.from\(['"]workspaces/);
+  assert.match(app,/function googleWorkspacePreview\(\)/);
+  assert.match(app,/SIMULATED DATA ONLY/);
+  assert.match(html,/<script src="integration\/google-workspace-preview\.js"><\/script>/);
+  assert.match(html,/script-src 'self';/);
+  assert.doesNotMatch(html,/accounts\.google\.com\/gsi\/client|https:\/\/www\.googleapis\.com/);
+});
