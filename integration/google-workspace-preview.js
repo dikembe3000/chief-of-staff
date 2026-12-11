@@ -53,8 +53,24 @@
     {id:'synthetic-mail-2',threadId:'synthetic-thread-2',labelIds:['INBOX'],
       payload:{headers:[{name:'From',value:'Taylor Sample <taylor@example.test>'},{name:'Subject',value:'Synthetic meeting follow-up'}]}}
   ]);
+  // Offline demonstration of a structured morning briefing. These are never real events.
+  // A later authorized connector can supply a separately reviewed, validated source.
+  function syntheticMorningBriefing(){
+    return {
+      kind:'synthetic-morning-briefing',date:relativeDate(0),
+      headline:'Synthetic day: prepare, review and schedule focused work.',
+      priorities:['Review a fictional project milestone','Prepare a sample teaching activity','Organize a synthetic research work block'],
+      items:[
+        {date:relativeDate(0),time:'09:00',type:'event',title:'Sample planning meeting'},
+        {date:relativeDate(0),time:'13:00',type:'focus',title:'Sample teaching preparation'},
+        {date:relativeDate(1),time:'10:00',type:'event',title:'Synthetic project check-in'},
+        {date:relativeDate(2),time:'14:00',type:'focus',title:'Synthetic research focus block'},
+        {date:relativeDate(3),time:'11:00',type:'task',title:'Review a fictional project milestone'}
+      ]
+    };
+  }
   const api=Object.freeze({mode:'synthetic-only',calendarEvent,gmailMetadata,
-    normalizeCalendar,normalizeMail,syntheticCalendar,syntheticMail});
+    normalizeCalendar,normalizeMail,syntheticCalendar,syntheticMail,syntheticMorningBriefing});
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.GoogleWorkspacePreview=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
