@@ -49,3 +49,14 @@ test('no Google credential, network, or persistence paths are introduced',()=>{
   assert.match(html,/script-src 'self';/);
   assert.doesNotMatch(html,/accounts\.google\.com\/gsi\/client|https:\/\/www\.googleapis\.com/);
 });
+
+test('ChatGPT Option A is a copy-only, privacy-scoped prompt with no Google event transfer',()=>{
+  const app=fs.readFileSync('app.js','utf8');
+  assert.match(app,/const chatgptCalendarPrompt=/);
+  assert.match(app,/if\(a==='google-copy-prompt'\)/);
+  assert.match(app,/btn\('Copy ChatGPT calendar briefing request','google-copy-prompt'\)/);
+  assert.match(app,/only if that use is permitted by my institution/);
+  assert.match(app,/Do not copy calendar events into Chief of Staff/);
+  assert.match(app,/Do not paste real university calendar details/);
+  assert.doesNotMatch(app,/GoogleWorkspacePreview\.syntheticMail\(\)\s*\.forEach\([^]*state\./);
+});
