@@ -247,7 +247,7 @@ test('V1.8.3 linked block validation, saving, cancel reset and lock behavior rem
   assert.match(app,/if\(editType==='block'&&!editId&&planTaskId&&state\.tasks\.some/);
   assert.match(app,/v\.taskId=planTaskId/);
   assert.match(app,/else if\(a==='cancel'\)\{recEdit=null;hubEdit=null;planTaskId=null/);
-  assert.match(app,/function lock\(\)\{planTaskId=null/);
+  assert.match(app,/function lock\(\)\{briefingPreviewEnabled=false;planTaskId=null/);
   assert.match(app,/if\(v\?\.blocks\?\.some\(b=>b\.taskId!==undefined/);
 });
 
