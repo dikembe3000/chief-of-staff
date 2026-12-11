@@ -76,6 +76,25 @@ After institutional security, privacy and Google Workspace administrator approva
 5. Create a synthetic work block manually as a result of a fictional plan; verify that nothing is synchronized automatically.
 6. Verify prior task/meeting scheduling, browser persistence, keyboard accessibility, mobile presentation, MFA and private import restrictions.
 
+## 1.9.3 — Morning briefing to planner: temporary synthetic preview
+
+**Implemented; interactive acceptance pending.** The existing morning Chief of Staff Briefing automation is currently **disabled** (last observed run: December 8, 2026). Its stored prompt includes next-seven-day calendar commitments, Gmail actions, top priorities, deadlines and proposed focus blocks. The existing automation output is **not** transferred into the Chief of Staff website. No institutional calendar, Gmail or briefing contents have been imported.
+
+To safely test the presentation and workflow, a **Preview synthetic morning briefing** button is available in Google Workspace preview. It opens Weekly Planner and overlays **fictional briefing entries** (sample event, focus block and task) in memory. The Daily Briefing full page also presents fictional sample priorities while the preview is active. A **Clear sample preview** button removes the overlay, and signing out removes it as well. It is never assigned to the workspace state, saved to Supabase, used to create a task/event/block, or retained after page reload. The synthetic fixture is in `integration/google-workspace-preview.js`; supporting regression tests are in the existing functional suite.
+
+### Browser acceptance checks
+
+1. Open **Google Workspace preview**, choose **Preview synthetic morning briefing**, and confirm Weekly Planner shows entries clearly marked **SIMULATED — NOT SAVED**.
+2. In **Daily briefing**, verify the same demonstration has a labeled sample headline and sample priorities separate from existing saved briefings.
+3. Navigate weeks and return to the current week; only matching synthetic sample dates appear.
+4. Verify local saved tasks/events/blocks remain unchanged and no sample items were automatically added to them.
+5. Select **Clear sample preview**; confirm the sample entries disappear but existing workspace records remain intact.
+6. Reload the app and sign out/in; confirm the sample overlay is gone. Check MFA and private import refusal continue to function.
+7. Check mobile, keyboard navigation and 200% zoom.
+8. Do **not** paste a real morning automation response containing protected university information into Chief of Staff. Actual data transfer remains an institutional approval-gated future integration.
+
+**Future authorized design:** Prefer a well-defined, minimal briefing schema and explicitly reviewed per-field transfer to a separated data service over pasting unstructured email/calendar content into Supabase JSON. Define consent, source ID deduplication, conflict handling, retention, authorization and rollback before enabling live sync.
+
 ## Constraints and known follow-ups
 
 - V1.5.6 detailed isolated authenticated API evidence and a final dynamic HTML audit remain open.
