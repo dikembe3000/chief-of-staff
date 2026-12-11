@@ -71,3 +71,23 @@ test('Option A weekly planning uses copy-only generic instructions with no sync'
   assert.match(app,/If the institutional permission for using connected calendar data is unclear/);
   assert.match(app,/Direct read-only Google Calendar synchronization is proposed for Version 2\.0/);
 });
+
+test('synthetic morning briefing fixture has no live account data and finite structured items',()=>{
+  const example=google.syntheticMorningBriefing();
+  assert.equal(example.kind,'synthetic-morning-briefing');
+  assert.ok(example.items.length>0 && example.items.length<=12);
+  assert.ok(example.items.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date) && /^\d{2}:\d{2}$/.test(x.time)));
+  assert.ok(example.priorities.every(x=>!/@/.test(x)));
+  assert.doesNotMatch(JSON.stringify(example),/humboldt\.edu|token|attendee|oauth/i);
+});
+test('synthetic preview remains separate from workspace cloud data and expires on lock',()=>{
+  const app=fs.readFileSync('app.js','utf8');
+  assert.match(app,/let briefingPreviewEnabled=false/);
+  assert.match(app,/function syntheticBriefingPreview\(\)/);
+  assert.match(app,/GoogleWorkspacePreview\.syntheticMorningBriefing\(\)/);
+  assert.match(app,/if\(a==='briefing-demo-on'\)/);
+  assert.match(app,/if\(a==='briefing-demo-off'\)/);
+  assert.match(app,/function lock\(\)\{briefingPreviewEnabled=false/);
+  assert.match(app,/SIMULATED — NOT SAVED/);
+  assert.doesNotMatch(app,/state\.briefs\.push\(syntheticBriefingPreview/);
+});
