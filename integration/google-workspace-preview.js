@@ -39,7 +39,8 @@
     return items.slice(0,MAX).map(gmailMetadata).filter(Boolean);
   }
   function relativeDate(days){
-    const d=new Date();d.setUTCHours(12,0,0,0);d.setUTCDate(d.getUTCDate()+days);
+    const pacificToday=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const d=new Date(pacificToday+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);
     return d.toISOString().slice(0,10);
   }
   const syntheticCalendar=()=>normalizeCalendar([
@@ -74,3 +75,4 @@
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.GoogleWorkspacePreview=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
+

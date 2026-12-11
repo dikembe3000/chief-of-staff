@@ -70,6 +70,15 @@ test('date categories use stored ISO dates, without moving everything to No dead
   assert.match(h,/<h2>No deadline<\/h2>[\s\S]*Undated item/);
   assert.doesNotMatch(h,/Completed task/);
 });
+test('daily scheduling defaults overdue and undated tasks to today and preserves future deadlines',()=>{
+  const f=fixture();
+  f.state.tasks.find(x=>x.id==='t-unscheduled').high=true;
+  const h=f.set('dailyPriorities()');
+  assert.match(h,/data-action="week-plan" data-id="t-over:2026-12-10"/);
+  assert.match(h,/data-action="week-plan" data-id="t-unscheduled:2026-12-10"/);
+  assert.match(h,/data-action="week-plan" data-id="t-week:2026-12-15"/);
+  assert.equal(f.state.tasks.find(x=>x.id==='t-over').due,'2026-12-09');
+});
 test('deadline filter excludes all other sections and leaves workspace state unchanged',()=>{
   const f=fixture(),before=JSON.stringify(f.state);
   f.set("actionWindow='Today'");
@@ -326,3 +335,4 @@ test('V1.8.4 security-critical production gates remain in place',()=>{
   assert.match(app,/if\(!ready\|\|blocked\)return false;/);
   assert.match(app,/if\(v\?\.blocks\?\.some\(b=>b\.taskId!==undefined/);
 });
+
