@@ -79,6 +79,32 @@ test('daily scheduling defaults overdue and undated tasks to today and preserves
   assert.match(h,/data-action="week-plan" data-id="t-week:2026-12-15"/);
   assert.equal(f.state.tasks.find(x=>x.id==='t-over').due,'2026-12-09');
 });
+test('project reporting escapes untrusted report content and identifiers',()=>{
+  const f=fixture(),payload='</textarea><img src=x onerror=alert(1)>',id='id" autofocus onfocus="alert(1)';
+  f.state.reportingProjects=[{id,name:payload,category:payload,instructions:payload}];
+  f.state.projectReports=[{id,projectId:id,date:'2026-12-10',title:payload,progress:payload,milestones:payload,deadline:'',decisions:payload,actions:payload,converted:[]}];
+  f.ctx.reportCategories=[];
+  vm.runInContext(segment('function reportHub(){','function hubDialog('),f.ctx);
+  // Use the production button serializer to exercise attribute escaping as well.
+  vm.runInContext(segment('function btn(', 'function navlink('),f.ctx);
+  const html=f.set('reportHub()');
+  assert.doesNotMatch(html,/<img src=x|data-id="id" autofocus/);
+  assert.match(html,/&lt;\/textarea&gt;&lt;img/);
+  assert.match(html,/id&quot; autofocus onfocus=&quot;alert\(1\)/);
+});
+test('meeting rendering escapes attributes, textareas, raw notes and action content',()=>{
+  const f=fixture(),payload='</textarea><img src=x onerror=alert(1)>',id='meeting" autofocus onfocus="alert(1)';
+  f.state.categories=[payload];
+  f.state.meetings=[{id,name:payload,date:'2026-12-10',agenda:payload,prep:[{text:payload,done:false}],summary:payload,discussion:payload,decisions:payload,unresolved:payload,nextAgenda:payload,actions:[{task:payload,owner:payload,due:'',status:'Suggested',cat:payload,high:false,transferred:false}]}];
+  f.state.meetingTemplates=[{id,name:payload}];
+  f.ctx.meetingSelected=id;f.ctx.meetingRaw={summary:payload,chat:payload};
+  f.ctx.meetingFields=['summary','discussion','decisions','unresolved','nextAgenda'];
+  vm.runInContext(segment('function meetingPanel(){','function meetingNew('),f.ctx);
+  const html=f.set('meetingPanel()');
+  assert.doesNotMatch(html,/<img src=x|value="meeting" autofocus/);
+  assert.match(html,/&lt;\/textarea&gt;&lt;img/);
+  assert.match(html,/meeting&quot; autofocus onfocus=&quot;alert\(1\)/);
+});
 test('deadline filter excludes all other sections and leaves workspace state unchanged',()=>{
   const f=fixture(),before=JSON.stringify(f.state);
   f.set("actionWindow='Today'");
