@@ -48,6 +48,18 @@
     {id:'synthetic-cal-2',summary:'Synthetic planning meeting',start:{date:relativeDate(1)}},
     {id:'synthetic-cal-3',summary:'Synthetic milestone review',start:{date:relativeDate(3)}}
   ]);
+  // Fixed fictional schedule anchored to the current Pacific week; no API calls.
+  function syntheticWeekCalendar(){
+    const current=relativeDate(0), d=new Date(current+'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));
+    const day=n=>{const x=new Date(d);x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+    return [
+      {id:'week-today',title:'Sample planning meeting',date:current,time:'09:00',endTime:'10:00'},
+      {id:'week-monday',title:'Sample project check-in',date:day(0),time:'11:00',endTime:'11:30'},
+      {id:'week-wednesday',title:'Sample teaching workshop',date:day(2),time:'13:00',endTime:'14:00'},
+      {id:'week-friday',title:'Sample all-day commitment',date:day(4),time:'',endTime:'',allDay:true}
+    ].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  }
   const syntheticMail=()=>normalizeMail([
     {id:'synthetic-mail-1',threadId:'synthetic-thread-1',labelIds:['INBOX','UNREAD'],
       payload:{headers:[{name:'From',value:'Alex Example <alex@example.test>'},{name:'Subject',value:'Synthetic review requested'}]}},
@@ -71,7 +83,7 @@
     };
   }
   const api=Object.freeze({mode:'synthetic-only',calendarEvent,gmailMetadata,
-    normalizeCalendar,normalizeMail,syntheticCalendar,syntheticMail,syntheticMorningBriefing});
+    normalizeCalendar,normalizeMail,syntheticCalendar,syntheticWeekCalendar,syntheticMail,syntheticMorningBriefing});
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.GoogleWorkspacePreview=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

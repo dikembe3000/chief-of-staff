@@ -362,3 +362,20 @@ test('V1.8.4 security-critical production gates remain in place',()=>{
   assert.match(app,/if\(v\?\.blocks\?\.some\(b=>b\.taskId!==undefined/);
 });
 
+test('sample calendar appears read-only in both views and never mutates workspace',()=>{
+  const f=fixture(), before=JSON.stringify(f.state);
+  f.ctx.GoogleWorkspacePreview.syntheticWeekCalendar=()=>[
+    {id:'one',title:'Sample <meeting>',date:'2026-12-10',time:'09:00',endTime:'10:00'},
+    {id:'two',title:'Different day',date:'2026-12-11',time:'11:00',endTime:'12:00'}
+  ];
+  f.set('calendarPreviewEnabled=true');
+  const daily=f.set('dailyPriorities()'),weekly=f.set('planner(true)');
+  assert.match(daily,/Sample &lt;meeting&gt;/);
+  assert.doesNotMatch(daily,/Different day/);
+  assert.match(weekly,/Sample &lt;meeting&gt;/);
+  assert.match(weekly,/Different day/);
+  assert.match(daily,/09:00–10:00 Pacific/);
+  assert.equal(JSON.stringify(f.state),before);
+  f.set('calendarPreviewEnabled=false');
+  assert.doesNotMatch(f.set('dailyPriorities()'),/Sample &lt;meeting&gt;/);
+});

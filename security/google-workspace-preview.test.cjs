@@ -111,3 +111,17 @@ test('synthetic preview remains separate from workspace cloud data and expires o
   assert.doesNotMatch(app,/state\.briefs\.push\(syntheticBriefingPreview/);
 });
 
+test('sample calendar stays within the current Pacific Monday–Sunday week',()=>{
+  const source=fs.readFileSync('integration/google-workspace-preview.js','utf8');
+  for(const [instant,first,last,today] of [
+    ['2026-03-08T08:30:00Z','2026-03-02','2026-03-08','2026-03-08'],
+    ['2026-12-14T12:00:00Z','2026-12-14','2026-12-20','2026-12-14']
+  ]){
+    class Clock extends Date {constructor(...args){super(...(args.length?args:[instant]));}}
+    const ctx={Date:Clock,Intl,module:{exports:{}}};vm.runInNewContext(source,ctx);
+    const events=ctx.module.exports.syntheticWeekCalendar();
+    assert.ok(events.every(e=>e.date>=first&&e.date<=last));
+    assert.ok(events.some(e=>e.id==='week-today'&&e.date===today));
+    assert.ok(events.some(e=>e.allDay));
+  }
+});
